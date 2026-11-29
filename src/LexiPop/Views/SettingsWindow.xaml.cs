@@ -162,11 +162,7 @@ public partial class SettingsWindow : Window
         }
         catch (Exception ex)
         {
-            // 接口错误正文可能含敏感信息；这里只显示状态码或异常类型。
-            var reason = ex.Message.StartsWith("HTTP ", StringComparison.Ordinal)
-                ? ex.Message.Split(':')[0]
-                : ex.GetType().Name;
-            DiagnosticTestStatus.Text = $"模型测试失败：{reason}。请核对 Key、端点和模型。";
+            DiagnosticTestStatus.Text = "模型测试失败：" + ModelErrorMessage.From(ex);
         }
         finally
         {
@@ -325,7 +321,7 @@ public partial class SettingsWindow : Window
         }
         catch (Exception ex)
         {
-            ModelFetchStatus.Text = ex.Message;
+            ModelFetchStatus.Text = "抓取模型失败：" + ModelErrorMessage.From(ex);
         }
         finally
         {

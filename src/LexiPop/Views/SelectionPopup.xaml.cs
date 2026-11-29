@@ -181,7 +181,8 @@ public partial class SelectionPopup : Window
         {
             if (version == _requestVersion)
             {
-                var error = "翻译失败：" + ex.Message;
+                var error = "翻译失败：" + ModelErrorMessage.From(ex);
+                App.Log($"translate failed: {ex.GetType().Name}");
                 RememberResult(text, error);
                 BodyText.Text = error;
                 if (IsVisible) PositionAt(_anchorX, _anchorY);

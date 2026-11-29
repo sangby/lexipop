@@ -55,14 +55,10 @@ public sealed class ChatTranslator
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
         using var response = await Http.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
-
         if (!response.IsSuccessStatusCode)
-        {
-            throw new InvalidOperationException(
-                $"HTTP {(int)response.StatusCode}: {Truncate(body, 200)}");
-        }
+            throw new HttpRequestException("模型服务返回错误状态。", null, response.StatusCode);
 
+        var body = await response.Content.ReadAsStringAsync(cancellationToken);
         using var document = JsonDocument.Parse(body);
         var content = document.RootElement
             .GetProperty("choices")[0]
@@ -75,6 +71,4 @@ public sealed class ChatTranslator
         return content.Trim();
     }
 
-    private static string Truncate(string value, int length)
-        => value.Length <= length ? value : value[..length];
 }

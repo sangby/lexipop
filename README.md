@@ -36,6 +36,8 @@ LexiPop 是一款 Windows 划词翻译工具。它常驻系统托盘：选中文
 
 「状态与自检」显示当前运行文件的版本、修改时间及路径，托盘、鼠标钩子和两个全局热键的注册状态，以及上次取词来源和字符数。若改动设置后尚未保存，热键状态反映当前运行配置。可用当前填写的模型配置发送一条 `hello` 测试请求，或试听 Windows SAPI 发音；模型测试可能产生少量接口费用。复制的诊断信息只包含状态和配置标识，不包含 API Key、选中文本或日志内容。发音调用成功不保证扬声器实际有声。运行中遇到问题时，可先复制诊断信息，再查看 exe 同目录的 `lexipop.log`。
 
+翻译、抓取模型或连接测试失败时，界面只显示状态码或概括性原因，不展示模型服务返回的原始错误正文。若需要排查具体服务端错误，请在提供方控制台查看请求记录；不要直接公开包含 API Key 的原始请求或响应。
+
 设置也保存在 `%LOCALAPPDATA%\LexiPop`。设置页保存的 API Key 会写入本机的 `settings.json`；如果不希望把 Key 写入该文件，可使用 `LEXIPOP_API_KEY` 环境变量，它的优先级高于设置文件。退出程序请使用托盘菜单中的「退出」。
 
 ## 从源码构建
@@ -47,6 +49,8 @@ pwsh.exe -NoProfile -File ./build.ps1
 ```
 
 构建输出位于 `src/LexiPop/bin/Release/net10.0-windows/`。`build.ps1` 会编译 Release；若当前用户已有 `CN=LexiPop Dev` 开发证书，还会对 exe 进行本机开发签名。开发证书只供本机使用，不代表公开可信的代码签名。需要在本机初始化证书时运行 `pwsh.exe -NoProfile -File ./tools/setup-signing-cert.ps1`。
+
+修改模型请求错误处理后，可运行本地模拟接口检查（无需真实 API Key）：`dotnet.exe run --project ./tests/LexiPop.ModelErrors/LexiPop.ModelErrors.csproj -c Release`。
 
 词库文件是可选的，不进入 Git。若你拥有可使用的 `data/stardict.db`，可参考 `tools/build-dict-sqlite.py` 生成 `data/dict.bin`；构建时项目会将存在的 `dict.bin` 复制到输出目录。分发词库前请自行确认原始数据的授权。
 

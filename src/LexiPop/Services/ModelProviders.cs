@@ -41,10 +41,10 @@ public static class ModelProviders
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey.Trim());
 
         using var response = await Http.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
         if (!response.IsSuccessStatusCode)
-            throw new InvalidOperationException($"获取模型失败：HTTP {(int)response.StatusCode}。");
+            throw new HttpRequestException("模型列表服务返回错误状态。", null, response.StatusCode);
 
+        var body = await response.Content.ReadAsStringAsync(cancellationToken);
         using var document = JsonDocument.Parse(body);
         if (!document.RootElement.TryGetProperty("data", out var data) ||
             data.ValueKind != JsonValueKind.Array)
