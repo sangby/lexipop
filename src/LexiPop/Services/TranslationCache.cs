@@ -19,9 +19,15 @@ public sealed class TranslationCache
     private readonly Dictionary<string, string> _entries = new();
     private readonly object _lock = new();
 
-    public TranslationCache()
+    public TranslationCache() : this(Path.Combine(AppSettings.DataDirectory, "translation-cache.json"))
     {
-        _path = Path.Combine(AppSettings.DataDirectory, "translation-cache.json");
+    }
+
+    /// <summary>允许在隔离路径验证缓存读写，不触碰用户的实际缓存。</summary>
+    public TranslationCache(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        _path = Path.GetFullPath(path);
         Load();
     }
 
@@ -101,6 +107,16 @@ public sealed class TranslationCache
                 // 删除失败不影响内存缓存已清空
             }
 
+            try
+            {
+                var temporaryPath = _path + ".tmp";
+                if (File.Exists(temporaryPath)) File.Delete(temporaryPath);
+            }
+            catch
+            {
+                // 遗留临时文件不影响内存缓存已清空
+            }
+
             return count;
         }
     }
@@ -134,15 +150,29 @@ public sealed class TranslationCache
 
     private void SaveLocked()
     {
+        var temporaryPath = _path + ".tmp";
         try
         {
-            Directory.CreateDirectory(AppSettings.DataDirectory);
+            Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
             var json = JsonSerializer.Serialize(_entries);
-            File.WriteAllText(_path, json);
+            File.WriteAllText(temporaryPath, json);
+            if (File.Exists(_path)) File.Replace(temporaryPath, _path, null);
+            else File.Move(temporaryPath, _path);
         }
         catch
         {
             // 写盘失败不影响本次翻译结果
+        }
+        finally
+        {
+            try
+            {
+                if (File.Exists(temporaryPath)) File.Delete(temporaryPath);
+            }
+            catch
+            {
+                // 清理失败时下次写入会重新覆盖临时文件
+            }
         }
     }
 }
