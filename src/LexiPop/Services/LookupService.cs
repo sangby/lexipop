@@ -80,6 +80,7 @@ public sealed class LookupService
 
     public async Task<string> TranslateAsync(string text, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (!_translationEnabled)
             throw new InvalidOperationException("长句翻译已在设置中关闭。");
 
@@ -95,6 +96,7 @@ public sealed class LookupService
         }
 
         var translation = await _translator.TranslateAsync(text, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
         _cache.Set(text, translation);
         App.Log($"translate: cached, len={text.Length}");
         return translation;

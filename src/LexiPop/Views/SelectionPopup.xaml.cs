@@ -18,6 +18,7 @@ public partial class SelectionPopup : Window
 {
     private string _selected = string.Empty;
     private int _requestVersion;
+    private CancellationTokenSource? _translationCancellation;
     private int _anchorX;
     private int _anchorY;
     private (string Source, string Body, (string Text, string Label, string Lcid)[] Speech)? _lastResult;
@@ -30,7 +31,7 @@ public partial class SelectionPopup : Window
     public void ShowAt(int screenX, int screenY, string text)
     {
         _selected = text;
-        _requestVersion++;
+        InvalidateCurrentRequest();
         ShowButtonState();
         PositionAt(screenX, screenY);
     }
@@ -43,7 +44,7 @@ public partial class SelectionPopup : Window
     public void ShowExpandedAt(int screenX, int screenY, string text)
     {
         _selected = text;
-        _requestVersion++;
+        InvalidateCurrentRequest();
         ButtonState.Visibility = Visibility.Collapsed;
         CardState.Visibility = Visibility.Visible;
         PositionAt(screenX, screenY);
@@ -69,7 +70,7 @@ public partial class SelectionPopup : Window
         if (_lastResult is not { } result) return LastResultToggleResult.Unavailable;
 
         // 若另一次查询仍在后台进行，显示旧结果时让它停止改写当前卡片。
-        _requestVersion++;
+        InvalidateCurrentRequest();
         ButtonState.Visibility = Visibility.Collapsed;
         CardState.Visibility = Visibility.Visible;
         SourceText.Text = result.Source;
@@ -81,6 +82,12 @@ public partial class SelectionPopup : Window
         BodyScroll.ScrollToTop();
         PositionAt(screenX, screenY);
         return LastResultToggleResult.Shown;
+    }
+
+    private void InvalidateCurrentRequest()
+    {
+        _requestVersion++;
+        _translationCancellation?.Cancel();
     }
 
     private void PositionAt(int screenX, int screenY)
@@ -163,9 +170,11 @@ public partial class SelectionPopup : Window
             return;
         }
 
+        using var cancellation = new CancellationTokenSource();
+        _translationCancellation = cancellation;
         try
         {
-            var translation = await service.TranslateAsync(text);
+            var translation = await service.TranslateAsync(text, cancellation.Token);
             if (version != _requestVersion) return;
             RememberResult(text, translation,
                 (text, "▶ 原文", SpeechService.EnglishLcid),
@@ -177,6 +186,10 @@ public partial class SelectionPopup : Window
             if (IsVisible && AppSettings.Load().AutoPronounceWord && IsEnglishWord(text))
                 SpeechService.Speak(text, SpeechService.EnglishLcid);
         }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            App.Log("translate: superseded by another selection");
+        }
         catch (Exception ex)
         {
             if (version == _requestVersion)
@@ -187,6 +200,11 @@ public partial class SelectionPopup : Window
                 BodyText.Text = error;
                 if (IsVisible) PositionAt(_anchorX, _anchorY);
             }
+        }
+        finally
+        {
+            if (ReferenceEquals(_translationCancellation, cancellation))
+                _translationCancellation = null;
         }
     }
 

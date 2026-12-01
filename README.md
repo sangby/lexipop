@@ -19,6 +19,7 @@ LexiPop 是一款 Windows 划词翻译工具。它常驻系统托盘：选中文
 - `Ctrl+Alt+R`：隐藏当前结果小窗；窗口关闭后再次按下，会恢复上一次查询卡片。正在进行的翻译完成后，恢复的卡片也会更新。
 - 在设置页点击快捷键输入框，再按目标组合键进行录入；点击「保存」后，全局快捷键才会更新。若组合键被其他程序占用，程序会提示注册失败。
 - 点击浮窗外部会收起浮窗。长文本的原文和译文可以在小窗内滚动查看。
+- 新选中一段文字并开始查询时，会取消上一条尚未完成的翻译请求；仅隐藏或恢复当前结果小窗不会取消请求，译文返回后仍可用结果热键查看。
 - 设置页可隐藏拖选后出现的「译」按钮；划词翻译快捷键仍可使用。浅色主题的按钮是蓝色实心，深色主题是深灰底亮色字，玻璃主题是半透明浅底与蓝色描边；自定义主题按明暗、玻璃标记及强调色生成按钮配色。
 - 「查词后自动发音（仅单词）」默认关闭。开启后，本地词典命中或模型成功翻译单个英文词时会朗读原词；长句翻译不自动发音，仍可使用小窗内的手动发音按钮。发音使用 Windows 内置语音。
 
@@ -52,7 +53,7 @@ pwsh.exe -NoProfile -File ./build.ps1
 
 构建输出位于 `src/LexiPop/bin/Release/net10.0-windows/`。`build.ps1` 会编译 Release；若当前用户已有 `CN=LexiPop Dev` 开发证书，还会对 exe 进行本机开发签名。开发证书只供本机使用，不代表公开可信的代码签名。需要在本机初始化证书时运行 `pwsh.exe -NoProfile -File ./tools/setup-signing-cert.ps1`。
 
-修改模型请求错误处理后，可运行本地模拟接口检查（无需真实 API Key）：`dotnet.exe run --project ./tests/LexiPop.ModelErrors/LexiPop.ModelErrors.csproj -c Release`。
+修改模型请求错误处理或取消逻辑后，可运行本地模拟接口检查（无需真实 API Key）：`dotnet.exe run --project ./tests/LexiPop.ModelErrors/LexiPop.ModelErrors.csproj -c Release`。
 
 修改缓存读写后，可从仓库根目录运行隔离检查：`dotnet.exe run --project ./tests/LexiPop.CacheTests/LexiPop.CacheTests.csproj -c Release`。测试使用仓库内已忽略的 `.tmp` 子目录，不读取实际用户缓存。
 
