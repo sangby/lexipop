@@ -89,6 +89,7 @@ public sealed class LookupService
             throw new InvalidOperationException("请配置模型、接口端点和 API Key。");
         }
 
+        var cacheGeneration = _cache.Generation;
         if (_cache.TryGet(text, out var cached))
         {
             App.Log($"translate: cache hit, len={text.Length}");
@@ -97,8 +98,10 @@ public sealed class LookupService
 
         var translation = await _translator.TranslateAsync(text, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        _cache.Set(text, translation);
-        App.Log($"translate: cached, len={text.Length}");
+        if (_cache.TrySetIfCurrent(text, translation, cacheGeneration))
+            App.Log($"translate: cached, len={text.Length}");
+        else
+            App.Log($"translate: cache skipped after clear, len={text.Length}");
         return translation;
     }
 }

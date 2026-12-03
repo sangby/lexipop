@@ -18,6 +18,7 @@ public sealed class TranslationCache
     private readonly string _path;
     private readonly Dictionary<string, string> _entries = new();
     private readonly object _lock = new();
+    private long _generation;
 
     public TranslationCache() : this(Path.Combine(AppSettings.DataDirectory, "translation-cache.json"))
     {
@@ -34,6 +35,12 @@ public sealed class TranslationCache
     public int Count
     {
         get { lock (_lock) return _entries.Count; }
+    }
+
+    /// <summary>清除缓存时递增；用于阻止清除前发出的请求写回旧结果。</summary>
+    public long Generation
+    {
+        get { lock (_lock) return _generation; }
     }
 
     public TranslationCacheStatistics GetStatistics()
@@ -78,16 +85,18 @@ public sealed class TranslationCache
     {
         lock (_lock)
         {
-            if (_entries.Count >= MaxEntries)
-            {
-                foreach (var key in _entries.Keys.Take(MaxEntries / 2).ToList())
-                {
-                    _entries.Remove(key);
-                }
-            }
+            SetLocked(source, translation);
+        }
+    }
 
-            _entries[Key(source)] = translation;
-            SaveLocked();
+    /// <summary>仅当请求开始以来缓存未被清除时写入。</summary>
+    public bool TrySetIfCurrent(string source, string translation, long generation)
+    {
+        lock (_lock)
+        {
+            if (_generation != generation) return false;
+            SetLocked(source, translation);
+            return true;
         }
     }
 
@@ -96,6 +105,7 @@ public sealed class TranslationCache
         lock (_lock)
         {
             var count = _entries.Count;
+            _generation++;
             _entries.Clear();
 
             try
@@ -123,6 +133,20 @@ public sealed class TranslationCache
 
     private static string Key(string source)
         => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(source.Trim())));
+
+    private void SetLocked(string source, string translation)
+    {
+        if (_entries.Count >= MaxEntries)
+        {
+            foreach (var key in _entries.Keys.Take(MaxEntries / 2).ToList())
+            {
+                _entries.Remove(key);
+            }
+        }
+
+        _entries[Key(source)] = translation;
+        SaveLocked();
+    }
 
     private void Load()
     {

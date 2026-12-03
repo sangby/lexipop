@@ -29,8 +29,19 @@ try
     Require(!File.Exists(temporaryPath), "成功替换后遗留临时文件");
 
     File.WriteAllText(temporaryPath, "stale");
+    var oldGeneration = cache.Generation;
     cache.Clear();
     Require(!File.Exists(path) && !File.Exists(temporaryPath), "清除缓存后仍留有缓存文件");
+    Require(!cache.TrySetIfCurrent("late", "旧模型结果", oldGeneration),
+        "清除前发出的请求仍能写回缓存");
+    Require(cache.Count == 0 && !File.Exists(path), "过期请求重新生成了缓存文件");
+
+    Require(cache.TrySetIfCurrent("fresh", "新模型结果", cache.Generation),
+        "清除后的新请求无法写入缓存");
+    var afterNewRequest = new TranslationCache(path);
+    Require(afterNewRequest.TryGet("fresh", out var fresh) && fresh == "新模型结果",
+        "新请求结果未持久化");
+    Require(!afterNewRequest.TryGet("late", out _), "过期请求结果被持久化");
     Console.WriteLine("缓存完整性检查通过。");
 }
 finally
