@@ -41,6 +41,7 @@ public sealed class TrayService : IDisposable
         _host = host;
         _log = log;
         _host.TrayMouseMessage += OnTrayMouseMessage;
+        _host.TaskbarCreated += OnTaskbarCreated;
 
         _hIcon = CreateTrayIconHandle();
         _log($"tray: iconHandle=0x{_hIcon:X}");
@@ -58,20 +59,35 @@ public sealed class TrayService : IDisposable
             szInfoTitle = string.Empty,
         };
 
+        AddIcon("startup");
+    }
+
+    private void OnTaskbarCreated()
+    {
+        if (_disposed) return;
+        _log("tray: TaskbarCreated received");
+        // Explorer 已丢弃原来的图标；旧的 _added 状态不再代表托盘现状。
+        _added = false;
+        AddIcon("TaskbarCreated");
+    }
+
+    private void AddIcon(string reason)
+    {
         _added = NativeMethods.Shell_NotifyIcon(NativeMethods.NIM_ADD, ref _data);
 
         if (!_added)
         {
             LastError = Marshal.GetLastWin32Error();
-            _log($"tray: NIM_ADD failed, error={LastError}, hwnd=0x{_host.Handle:X}, cbSize={_data.cbSize}");
+            _log($"tray: NIM_ADD failed ({reason}), error={LastError}, hwnd=0x{_host.Handle:X}, cbSize={_data.cbSize}");
             return;
         }
 
-        _log("tray: NIM_ADD ok");
+        LastError = 0;
+        _log($"tray: NIM_ADD ok ({reason})");
 
         _data.uTimeoutOrVersion = NativeMethods.NOTIFYICON_VERSION_4;
         if (!NativeMethods.Shell_NotifyIcon(NativeMethods.NIM_SETVERSION, ref _data))
-            _log($"tray: NIM_SETVERSION failed, error={Marshal.GetLastWin32Error()}");
+            _log($"tray: NIM_SETVERSION failed ({reason}), error={Marshal.GetLastWin32Error()}");
     }
 
     public void ShowBalloon(string title, string text)
@@ -170,6 +186,7 @@ public sealed class TrayService : IDisposable
         _disposed = true;
 
         _host.TrayMouseMessage -= OnTrayMouseMessage;
+        _host.TaskbarCreated -= OnTaskbarCreated;
 
         if (_added)
         {

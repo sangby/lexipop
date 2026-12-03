@@ -27,6 +27,8 @@ LexiPop 是一款 Windows 划词翻译工具。它常驻系统托盘：选中文
 
 若双击后托盘也没有图标，请先确认使用的是最新发布包。v0.1.0 的多文件发布包必须完整解压；缺少运行时 DLL 时，程序会在写入 `lexipop.log` 之前退出。v0.1.1 的单文件包可避免漏解压依赖。若新版本仍无法启动，请查看 exe 同目录的 `lexipop.log`，以及 Windows 事件查看器「Windows 日志 → 应用程序」中的 LexiPop 或 .NET Runtime 错误。
 
+程序运行中若 Windows 重建任务栏，LexiPop 会收到 `TaskbarCreated` 后重新注册托盘图标。重注册只尝试一次；失败时会将错误码写入 exe 同目录的 `lexipop.log`，划词快捷键仍可使用。
+
 ## 设置与主题
 
 设置页可切换浅色、偏灰的深色及玻璃主题，也可新建或编辑 CSS 自定义主题。点击「新建主题」会生成变量模板；修改后点击「保存主题」。主题保存在 `%LOCALAPPDATA%\LexiPop\themes\custom-*.css`，可以用文本编辑器再次修改。

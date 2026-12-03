@@ -13,6 +13,7 @@ public sealed class MessageWindow : IDisposable
     public const int HotkeyRecall = 3;
 
     private readonly HwndSource _source;
+    private readonly int _taskbarCreatedMessage;
     private bool _disposed;
 
     public IntPtr Handle => _source.Handle;
@@ -23,11 +24,15 @@ public sealed class MessageWindow : IDisposable
     /// <summary>托盘图标被点击，参数是原始鼠标消息（WM_LBUTTONDBLCLK / WM_CONTEXTMENU 等）。</summary>
     public event Action<int>? TrayMouseMessage;
 
+    /// <summary>Explorer 重建任务栏后，托盘图标需要重新注册。</summary>
+    public event Action? TaskbarCreated;
+
     /// <summary>另一个实例启动后请求打开设置。</summary>
     public event Action? ShowRequested;
 
     public MessageWindow()
     {
+        _taskbarCreatedMessage = NativeMethods.RegisterWindowMessage("TaskbarCreated");
         var parameters = new HwndSourceParameters("LexiPop.Message")
         {
             Width = 0,
@@ -61,6 +66,11 @@ public sealed class MessageWindow : IDisposable
 
             case int m when m == SingleInstance.ShowMessageId:
                 ShowRequested?.Invoke();
+                handled = true;
+                break;
+
+            case int m when m != 0 && m == _taskbarCreatedMessage:
+                TaskbarCreated?.Invoke();
                 handled = true;
                 break;
         }
