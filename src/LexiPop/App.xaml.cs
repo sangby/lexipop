@@ -10,6 +10,8 @@ namespace LexiPop;
 
 public partial class App : Application
 {
+    private const int MaxUiaTextLength = 500;
+
     private MessageWindow? _messageWindow;
     private TrayService? _tray;
     private MouseHook? _mouseHook;
@@ -382,7 +384,15 @@ public partial class App : Application
 
                         if (ranges.Length > 0)
                         {
-                            var text = ranges[0].GetText(500)?.Trim();
+                            var rawText = ranges[0].GetText(MaxUiaTextLength + 1);
+                            if (rawText is { Length: > MaxUiaTextLength })
+                            {
+                                // UIA 已截断选区，交给剪贴板回退读取全文，不能把前 500 字误作全文。
+                                diagnostics.Append(source).Append('+').Append(depth).Append(":over-limit");
+                                return (null, diagnostics.ToString());
+                            }
+
+                            var text = rawText?.Trim();
                             if (!string.IsNullOrWhiteSpace(text))
                             {
                                 diagnostics
