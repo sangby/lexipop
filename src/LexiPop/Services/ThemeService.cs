@@ -98,6 +98,13 @@ public static class ThemeService
             resources["ThemeTextMuted"] = Brush(preset.TextMuted);
             resources["ThemeAccent"] = Brush(preset.Accent);
             resources["ThemeAccentHover"] = Brush(preset.AccentHover);
+            var accent = ParseColor(preset.Accent);
+            resources["ThemeSettingsButtonBackground"] = Brush(preset.IsGlass
+                ? WithAlpha(Blend(MediaColors.White, accent, 0.12), 230)
+                : ParseColor(preset.SurfaceElevated));
+            resources["ThemeSettingsButtonBorder"] = Brush(preset.IsGlass
+                ? WithAlpha(accent, 205)
+                : ParseColor(preset.SurfaceBorder));
             ApplySelectionButtonTheme(resources, preset);
             resources["ThemeSuccess"] = Brush(preset.Success);
             resources["ThemeWarning"] = Brush(preset.Warning);

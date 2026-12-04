@@ -113,12 +113,16 @@ public partial class SettingsWindow : Window
     {
         var version = typeof(App).Assembly.GetName().Version?.ToString(3) ?? "未知";
         var exe = Environment.ProcessPath ?? "无法获取";
-        var modified = File.Exists(exe) ? File.GetLastWriteTime(exe).ToString("yyyy-MM-dd HH:mm") : "未知";
         var status = (Application.Current as App)?.GetDiagnosticStatus();
-        VersionInfo.Text = $"运行版本：{version}（文件修改：{modified}）";
+        VersionInfo.Text = $"运行版本：{version}";
+        RuntimeSummaryInfo.Text = status is null ? "运行状态：无法获取" :
+            status.Value.Tray && status.Value.MouseHook &&
+            status.Value.TranslateHotkey && status.Value.RecallHotkey
+                ? "运行状态：托盘、鼠标钩子和快捷键正常"
+                : "运行状态：部分功能不可用，请查看详细诊断";
         ExePathInfo.Text = $"运行文件：{exe}";
         RuntimeInfo.Text = status is null ? "运行状态：无法获取" :
-            $"托盘：{State(status.Value.Tray)} · 鼠标钩子：{State(status.Value.MouseHook)} · " +
+            $"托盘：{State(status.Value.Tray)} · 鼠标钩子：{State(status.Value.MouseHook)}{Environment.NewLine}" +
             $"划词热键：{State(status.Value.TranslateHotkey)} · 结果热键：{State(status.Value.RecallHotkey)}";
         CaptureInfo.Text = $"上次取词：{status?.LastCapture ?? "未知"}";
     }
@@ -131,13 +135,20 @@ public partial class SettingsWindow : Window
         RefreshCacheInfo();
     }
 
+    private void OnToggleDiagnostics(object sender, RoutedEventArgs e)
+    {
+        var showing = DiagnosticDetails.Visibility != Visibility.Visible;
+        DiagnosticDetails.Visibility = showing ? Visibility.Visible : Visibility.Collapsed;
+        DiagnosticDetailsToggle.Content = showing ? "收起详细诊断" : "查看详细诊断";
+    }
+
     private async void OnTestModel(object sender, RoutedEventArgs e)
     {
         var endpoint = EndpointBox.Text.Trim();
         var model = ModelCombo.Text.Trim();
         if (!ModelProviders.IsValidEndpoint(endpoint) || model.Length == 0)
         {
-            DiagnosticTestStatus.Text = "请先填写完整的聊天接口网址和模型 ID。";
+            ModelTestStatus.Text = "请先填写完整的聊天接口网址和模型 ID。";
             return;
         }
 
@@ -148,21 +159,21 @@ public partial class SettingsWindow : Window
             key = saved.ResolveApiKey();
 
         TestModelButton.IsEnabled = false;
-        DiagnosticTestStatus.Text = "正在发送测试请求…";
+        ModelTestStatus.Text = "正在发送测试请求…";
         try
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
             var translator = new ChatTranslator(provider, key, model, endpoint);
             await translator.TranslateAsync("hello", timeout.Token);
-            DiagnosticTestStatus.Text = "模型连接正常，已收到文本回复。";
+            ModelTestStatus.Text = "模型连接正常，已收到文本回复。";
         }
         catch (OperationCanceledException)
         {
-            DiagnosticTestStatus.Text = "模型测试超时（20 秒）。";
+            ModelTestStatus.Text = "模型测试超时（20 秒）。";
         }
         catch (Exception ex)
         {
-            DiagnosticTestStatus.Text = "模型测试失败：" + ModelErrorMessage.From(ex);
+            ModelTestStatus.Text = "模型测试失败：" + ModelErrorMessage.From(ex);
         }
         finally
         {
@@ -203,11 +214,11 @@ public partial class SettingsWindow : Window
         try
         {
             Clipboard.SetText(report);
-            DiagnosticTestStatus.Text = "诊断信息已复制；不包含 API Key、选中文本或日志内容。";
+            CopyDiagnosticsStatus.Text = "诊断信息已复制；不包含 API Key、选中文本或日志内容。";
         }
         catch (Exception)
         {
-            DiagnosticTestStatus.Text = "复制失败：系统剪贴板暂时不可用。";
+            CopyDiagnosticsStatus.Text = "复制失败：系统剪贴板暂时不可用。";
         }
     }
 

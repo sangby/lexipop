@@ -42,12 +42,40 @@
             <Setter Property="Margin" Value="0,6,0,0" />
         </Style>
         <Style TargetType="Button">
-            <Setter Property="Background" Value="{DynamicResource ThemeSurfaceElevated}" />
+            <Setter Property="Background" Value="{DynamicResource ThemeSettingsButtonBackground}" />
             <Setter Property="Foreground" Value="{DynamicResource ThemeTextPrimary}" />
-            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ThemeSettingsButtonBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Padding" Value="18,8" />
             <Setter Property="Margin" Value="8,0,0,0" />
             <Setter Property="FontSize" Value="13" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="ButtonBorder"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{DynamicResource ThemeRadiusSmall}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              Margin="{TemplateBinding Padding}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ButtonBorder" Property="BorderBrush"
+                                        Value="{DynamicResource ThemeAccent}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="ButtonBorder" Property="Opacity" Value="0.82" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="ButtonBorder" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
         <Style TargetType="ComboBox">
             <Setter Property="Background" Value="{DynamicResource ThemeSurface}" />
@@ -158,6 +186,7 @@
                            Foreground="{DynamicResource ThemeTextPrimary}"
                            Margin="18,14,0,14" />
                 <Button Content="✕" Width="36" Height="36" Padding="0" Margin="0,0,10,0"
+                        BorderThickness="0"
                         HorizontalAlignment="Right" VerticalAlignment="Center"
                         Background="Transparent" Foreground="{DynamicResource ThemeTextSecondary}"
                         Cursor="Hand" Click="OnClose" />
@@ -218,6 +247,12 @@
                     </DockPanel>
                     <TextBlock x:Name="ModelFetchStatus" TextWrapping="Wrap"
                                Foreground="{DynamicResource ThemeTextMuted}" Margin="0,5,0,0" />
+                    <Button x:Name="TestModelButton" Content="测试模型连接"
+                            HorizontalAlignment="Left" Margin="0,8,0,0"
+                            ToolTip="用当前填写的配置发送简短请求，可能产生少量接口费用。"
+                            Click="OnTestModel" />
+                    <TextBlock x:Name="ModelTestStatus" TextWrapping="Wrap"
+                               Foreground="{DynamicResource ThemeTextMuted}" Margin="0,5,0,0" />
                     <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                         <CheckBox x:Name="EnableTranslationCheck" Content="启用长句翻译" />
                         <Button Content="？" Width="24" Height="24" Padding="0" Margin="8,3,0,0"
@@ -238,19 +273,25 @@
 
                     <TextBlock Text="状态与自检" Style="{StaticResource GroupTitle}" />
                     <TextBlock x:Name="VersionInfo" TextWrapping="Wrap" />
-                    <TextBlock x:Name="ExePathInfo" Margin="0,4,0,0" TextWrapping="Wrap" />
-                    <TextBlock x:Name="RuntimeInfo" Margin="0,4,0,0" TextWrapping="Wrap" />
-                    <TextBlock x:Name="CaptureInfo" Margin="0,4,0,0" TextWrapping="Wrap" />
-                    <TextBlock Text="模型测试使用上方当前填写的配置，会发送一条简短测试请求。"
-                               Margin="0,8,0,4" TextWrapping="Wrap" />
-                    <WrapPanel>
-                        <Button Content="刷新状态" Margin="0,0,8,8" Click="OnRefreshDiagnostics" />
-                        <Button x:Name="TestModelButton" Content="测试模型连接" Margin="0,0,8,8" Click="OnTestModel" />
-                        <Button x:Name="TestSpeechButton" Content="试听发音" Margin="0,0,8,8" Click="OnTestSpeech" />
-                        <Button Content="复制诊断信息" Margin="0,0,0,8" Click="OnCopyDiagnostics" />
-                    </WrapPanel>
-                    <TextBlock x:Name="DiagnosticTestStatus" TextWrapping="Wrap"
-                               Foreground="{DynamicResource ThemeTextMuted}" />
+                    <TextBlock x:Name="RuntimeSummaryInfo" Margin="0,4,0,0" TextWrapping="Wrap" />
+                    <Button x:Name="DiagnosticDetailsToggle" Content="查看详细诊断"
+                            HorizontalAlignment="Left" Margin="0,8,0,0"
+                            Click="OnToggleDiagnostics" />
+                    <StackPanel x:Name="DiagnosticDetails" Visibility="Collapsed" Margin="0,8,0,0">
+                        <TextBlock x:Name="ExePathInfo" TextWrapping="Wrap" />
+                        <TextBlock x:Name="RuntimeInfo" Margin="0,4,0,0" TextWrapping="Wrap" />
+                        <TextBlock x:Name="CaptureInfo" Margin="0,4,0,0" TextWrapping="Wrap" />
+                        <WrapPanel Margin="0,8,0,0">
+                            <Button Content="刷新状态" Margin="0,0,8,0" Click="OnRefreshDiagnostics" />
+                            <Button x:Name="TestSpeechButton" Content="试听发音"
+                                    Margin="0,0,8,0" Click="OnTestSpeech" />
+                            <Button Content="复制诊断信息" Margin="0" Click="OnCopyDiagnostics" />
+                        </WrapPanel>
+                        <TextBlock x:Name="DiagnosticTestStatus" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource ThemeTextMuted}" Margin="0,5,0,0" />
+                        <TextBlock x:Name="CopyDiagnosticsStatus" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource ThemeTextMuted}" Margin="0,5,0,0" />
+                    </StackPanel>
 
                     <TextBlock Text="数据" Style="{StaticResource GroupTitle}" />
                     <TextBlock x:Name="DictInfo" Foreground="{DynamicResource ThemeTextMuted}" />
@@ -274,6 +315,7 @@
                     <Button Content="取消" Click="OnCancel" />
                     <Button Content="保存" Click="OnSave"
                             Background="{DynamicResource ThemeAccent}"
+                            BorderBrush="{DynamicResource ThemeAccent}"
                             Foreground="#FFFFFF" />
                 </StackPanel>
             </Border>
