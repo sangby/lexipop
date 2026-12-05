@@ -398,7 +398,7 @@ public partial class SettingsWindow : Window
         if (translateHotkey is null || recallHotkey is null ||
             translateHotkey == recallHotkey)
         {
-            MessageBox.Show(this, "请设置两个不同的有效快捷键。", "LexiPop",
+            MessageBox.Show(this, "请为两个功能分别设置不同的快捷键：至少一个修饰键加一个主键，不能包含多余或无法识别的键名。", "LexiPop",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }

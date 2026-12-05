@@ -12,33 +12,46 @@ public static class HotkeyParser
 
         uint modifiers = 0;
         uint virtualKey = 0;
+        var hasKey = false;
 
-        foreach (var raw in text.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (var raw in text.Split('+', StringSplitOptions.TrimEntries))
         {
+            if (raw.Length == 0) return null;
+
+            uint modifier;
             switch (raw.ToLowerInvariant())
             {
                 case "ctrl":
                 case "control":
-                    modifiers |= NativeMethods.MOD_CONTROL;
+                    modifier = NativeMethods.MOD_CONTROL;
                     break;
                 case "alt":
-                    modifiers |= NativeMethods.MOD_ALT;
+                    modifier = NativeMethods.MOD_ALT;
                     break;
                 case "shift":
-                    modifiers |= NativeMethods.MOD_SHIFT;
+                    modifier = NativeMethods.MOD_SHIFT;
                     break;
                 case "win":
-                    modifiers |= NativeMethods.MOD_WIN;
+                    modifier = NativeMethods.MOD_WIN;
                     break;
                 default:
-                    if (Enum.TryParse<Key>(raw, ignoreCase: true, out var key))
-                    {
-                        virtualKey = (uint)KeyInterop.VirtualKeyFromKey(key);
-                    }
-                    break;
+                    if (hasKey || !Enum.TryParse<Key>(raw, ignoreCase: true, out var key) ||
+                        !Enum.IsDefined(key) || !char.IsLetter(raw[0]) ||
+                        key is Key.None or Key.System or Key.DeadCharProcessed or
+                            Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt or
+                            Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin)
+                        return null;
+
+                    virtualKey = (uint)KeyInterop.VirtualKeyFromKey(key);
+                    if (virtualKey == 0) return null;
+                    hasKey = true;
+                    continue;
             }
+
+            if (hasKey || (modifiers & modifier) != 0) return null;
+            modifiers |= modifier;
         }
 
-        return virtualKey == 0 ? null : (modifiers, virtualKey);
+        return modifiers == 0 || !hasKey ? null : (modifiers, virtualKey);
     }
 }

@@ -17,7 +17,7 @@ LexiPop 是一款 Windows 划词翻译工具。它常驻系统托盘：选中文
 - 拖选文字后点击「译」，在鼠标附近打开结果小窗。单词会优先查询本地词库；其他文本交给已配置的模型翻译。
 - `Ctrl+Alt+S`：翻译当前选中的文字，并打开结果小窗。
 - `Ctrl+Alt+R`：隐藏当前结果小窗；窗口关闭后再次按下，会恢复上一次查询卡片。正在进行的翻译完成后，恢复的卡片也会更新。
-- 在设置页点击快捷键输入框，再按目标组合键进行录入；点击「保存」后，全局快捷键才会更新。若组合键被其他程序占用，程序会提示注册失败。
+- 在设置页点击快捷键输入框，再按目标组合键进行录入；组合键需要至少一个修饰键和一个主键，两个功能不能使用同一组合键。点击「保存」后，全局快捷键才会更新。若组合键被其他程序占用，程序会提示注册失败。
 - 点击浮窗外部会收起浮窗。长文本的原文和译文可以在小窗内滚动查看。
 - 新选中一段文字并开始查询时，会取消上一条尚未完成的翻译请求；仅隐藏或恢复当前结果小窗不会取消请求，译文返回后仍可用结果热键查看。
 - 设置页可隐藏拖选后出现的「译」按钮；划词翻译快捷键仍可使用。浅色主题的按钮是蓝色实心，深色主题是深灰底亮色字，玻璃主题是半透明浅底与蓝色描边；自定义主题按明暗、玻璃标记及强调色生成按钮配色。
@@ -62,6 +62,8 @@ pwsh.exe -NoProfile -File ./build.ps1
 修改模型请求错误处理或取消逻辑后，可运行本地模拟接口检查（无需真实 API Key）：`dotnet.exe run --project ./tests/LexiPop.ModelErrors/LexiPop.ModelErrors.csproj -c Release`。
 
 修改缓存读写后，可从仓库根目录运行隔离检查：`dotnet.exe run --project ./tests/LexiPop.CacheTests/LexiPop.CacheTests.csproj -c Release`。测试使用仓库内已忽略的 `.tmp` 子目录，不读取实际用户缓存。
+
+修改全局快捷键解析后，可运行隔离检查：`dotnet.exe run --project ./tests/LexiPop.HotkeyTests/LexiPop.HotkeyTests.csproj -c Release`。它覆盖默认组合键和错误输入，不注册系统热键。
 
 词库文件是可选的，不进入 Git。若你拥有可使用的 `data/stardict.db`，可参考 `tools/build-dict-sqlite.py` 生成 `data/dict.bin`；构建时项目会将存在的 `dict.bin` 复制到输出目录。分发词库前请自行确认原始数据的授权。
 
