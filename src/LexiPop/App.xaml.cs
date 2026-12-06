@@ -300,7 +300,7 @@ public partial class App : Application
             }
             catch (Exception ex)
             {
-                Log("popup failed: " + ex.Message);
+                Log("popup failed: " + ex.GetType().Name);
             }
         }));
     }
@@ -419,7 +419,8 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            diagnostics.Append("ex=").Append(ex.GetType().Name).Append(':').Append(ex.Message);
+            // 外部 UIA 提供程序的异常消息不可控，不写入诊断日志。
+            diagnostics.Append("ex=").Append(ex.GetType().Name);
             return (null, diagnostics.ToString());
         }
     }
