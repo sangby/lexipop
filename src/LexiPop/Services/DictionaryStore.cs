@@ -93,7 +93,7 @@ public sealed class DictionaryStore
         if (word.EndsWith("es", StringComparison.OrdinalIgnoreCase))
             yield return word[..^2];
 
-        if (word.EndsWith('s'))
+        if (word.EndsWith("s", StringComparison.OrdinalIgnoreCase))
             yield return word[..^1];
 
         if (word.EndsWith("ed", StringComparison.OrdinalIgnoreCase))

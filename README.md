@@ -15,6 +15,7 @@ LexiPop 是一款 Windows 划词翻译工具。它常驻系统托盘：选中文
 ## 划词与快捷键
 
 - 拖选文字后点击「译」，在鼠标附近打开结果小窗。单词会优先查询本地词库；其他文本交给已配置的模型翻译。
+- 本地词库查找不区分大小写，并尝试常见词尾还原；例如词库含 `cat` 时，选中 `CATS` 也可命中该词条。
 - `Ctrl+Alt+S`：翻译当前选中的文字，并打开结果小窗。
 - `Ctrl+Alt+R`：隐藏当前结果小窗；窗口关闭后再次按下，会恢复上一次查询卡片。正在进行的翻译完成后，恢复的卡片也会更新。
 - 在设置页点击快捷键输入框，再按目标组合键进行录入；组合键需要至少一个修饰键和一个主键，两个功能不能使用同一组合键。点击「保存」后，全局快捷键才会更新。若组合键被其他程序占用，程序会提示注册失败。
@@ -66,6 +67,8 @@ pwsh.exe -NoProfile -File ./build.ps1
 修改缓存读写后，可从仓库根目录运行隔离检查：`dotnet.exe run --project ./tests/LexiPop.CacheTests/LexiPop.CacheTests.csproj -c Release`。测试使用仓库内已忽略的 `.tmp` 子目录，不读取实际用户缓存。
 
 修改全局快捷键解析后，可运行隔离检查：`dotnet.exe run --project ./tests/LexiPop.HotkeyTests/LexiPop.HotkeyTests.csproj -c Release`。它覆盖默认组合键和错误输入，不注册系统热键。
+
+修改本地词库查找后，可运行隔离检查：`dotnet.exe run --project ./tests/LexiPop.DictionaryTests/LexiPop.DictionaryTests.csproj -c Release`。测试会在仓库内已忽略的 `.tmp` 目录生成小型虚构词库，不读取用户的 `dict.bin`。
 
 词库文件是可选的，不进入 Git。若你拥有可使用的 `data/stardict.db`，可参考 `tools/build-dict-sqlite.py` 生成 `data/dict.bin`；构建时项目会将存在的 `dict.bin` 复制到输出目录。分发词库前请自行确认原始数据的授权。
 
