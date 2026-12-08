@@ -234,11 +234,12 @@
                     <ComboBox x:Name="ProviderCombo" SelectionChanged="OnProviderChanged" />
                     <TextBlock Text="API Key" Style="{StaticResource FieldLabel}" />
                     <TextBox x:Name="ApiKeyBox"
+                             TextChanged="OnModelListInputChanged"
                              ToolTip="可留空并使用 LEXIPOP_API_KEY 环境变量；环境变量优先于此处。" />
                     <TextBlock Text="聊天接口端点" Style="{StaticResource FieldLabel}" />
                     <TextBox x:Name="EndpointBox" />
                     <TextBlock Text="模型列表端点（自定义服务可修改）" Style="{StaticResource FieldLabel}" />
-                    <TextBox x:Name="ModelListEndpointBox" />
+                    <TextBox x:Name="ModelListEndpointBox" TextChanged="OnModelListInputChanged" />
                     <TextBlock Text="模型（可直接输入模型 ID）" Style="{StaticResource FieldLabel}" />
                     <DockPanel>
                         <Button x:Name="FetchModelsButton" DockPanel.Dock="Right"

@@ -8,6 +8,8 @@ LexiPop 是一款 Windows 划词翻译工具。它常驻系统托盘：选中文
 
 首次使用请在设置页选择模型提供方、填写自己的 API Key，并选择支持 Chat Completions 的文本模型，然后保存。提供方包括 DeepSeek、OpenAI、OpenRouter 和自定义兼容服务。选择内置提供方会自动填入接口地址；「抓取模型」可读取该服务的模型 ID 列表。部分模型 ID 不支持文本聊天，仍需按提供方的说明选择。
 
+抓取模型期间若切换提供方、修改 API Key 或模型列表端点，当前请求会取消，旧列表不会填入新配置；完成修改后可再次点击「抓取模型」。
+
 发布包**不包含词典数据**。配置在线翻译后仍可使用划词翻译；如需本地单词释义，请将你有权使用的 `dict.bin` 放在 `LexiPop.exe` 同目录，并重新启动程序。词库构建方法见[从源码构建](#从源码构建)。
 
 > Windows 可能会对尚未使用公共受信任证书签名的程序显示安全提示。请先核对下载地址和发布页提供的 SHA-256 摘要，再决定是否运行。不要在不明来源的安装包中填写 API Key。
@@ -62,7 +64,7 @@ pwsh.exe -NoProfile -File ./build.ps1
 
 构建输出位于 `src/LexiPop/bin/Release/net10.0-windows/`。`build.ps1` 会编译 Release；若当前用户已有 `CN=LexiPop Dev` 开发证书，还会对 exe 进行本机开发签名。开发证书只供本机使用，不代表公开可信的代码签名。需要在本机初始化证书时运行 `pwsh.exe -NoProfile -File ./tools/setup-signing-cert.ps1`。
 
-修改模型请求错误处理或取消逻辑后，可运行本地模拟接口检查（无需真实 API Key）：`dotnet.exe run --project ./tests/LexiPop.ModelErrors/LexiPop.ModelErrors.csproj -c Release`。
+修改模型请求错误处理或取消逻辑后，可运行本地模拟接口检查（无需真实 API Key）：`dotnet.exe run --project ./tests/LexiPop.ModelErrors/LexiPop.ModelErrors.csproj -c Release`。它覆盖翻译与模型列表请求的取消。
 
 修改缓存读写后，可从仓库根目录运行隔离检查：`dotnet.exe run --project ./tests/LexiPop.CacheTests/LexiPop.CacheTests.csproj -c Release`。测试使用仓库内已忽略的 `.tmp` 子目录，不读取实际用户缓存。
 

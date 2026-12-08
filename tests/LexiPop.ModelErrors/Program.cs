@@ -21,6 +21,7 @@ var networkError = new HttpRequestException("https://example.test/?token=" + sec
 EnsureSafe(ModelErrorMessage.From(networkError), "网络错误提示");
 EnsureSafe(ModelErrorMessage.From(new InvalidOperationException(secret)), "未知响应提示");
 await CheckCancellationAsync();
+await CheckModelListCancellationAsync();
 Console.WriteLine("模型错误信息与请求取消检查通过。");
 
 async Task CheckCancellationAsync()
@@ -39,6 +40,28 @@ async Task CheckCancellationAsync()
     {
         await request.WaitAsync(TimeSpan.FromSeconds(5));
         throw new Exception("已取消的翻译请求仍然完成了。");
+    }
+    catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+    {
+        // 请求已送达本地接口，取消后没有继续等待响应。
+    }
+}
+
+async Task CheckModelListCancellationAsync()
+{
+    using var listener = new TcpListener(IPAddress.Loopback, 0);
+    listener.Start();
+    var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+    using var cancellation = new CancellationTokenSource();
+    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+    var request = ModelProviders.FetchModelsAsync(
+        $"http://127.0.0.1:{port}/models", "test-key", cancellation.Token);
+    using var client = await listener.AcceptTcpClientAsync(timeout.Token);
+    cancellation.Cancel();
+    try
+    {
+        await request.WaitAsync(TimeSpan.FromSeconds(5));
+        throw new Exception("已取消的模型列表请求仍然完成了。");
     }
     catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
     {

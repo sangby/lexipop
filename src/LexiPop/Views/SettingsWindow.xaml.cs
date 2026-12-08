@@ -20,6 +20,7 @@ public partial class SettingsWindow : Window
     private string? _editingThemeId;
     private bool _loading;
     private bool _savedSettings;
+    private CancellationTokenSource? _modelFetchCancellation;
 
     public SettingsWindow()
     {
@@ -301,6 +302,7 @@ public partial class SettingsWindow : Window
     private void OnProviderChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_loading || ProviderCombo.SelectedItem is not ModelProvider provider) return;
+        CancelModelFetch();
         EndpointBox.Text = provider.ChatEndpoint;
         ModelListEndpointBox.Text = provider.ModelsEndpoint;
         ModelCombo.ItemsSource = null;
@@ -311,9 +313,25 @@ public partial class SettingsWindow : Window
             : "需要时输入该提供方的 API Key，再抓取模型。";
     }
 
+    private void OnModelListInputChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_loading || !IsInitialized || _modelFetchCancellation is null) return;
+        CancelModelFetch();
+        ModelFetchStatus.Text = "配置已更改，请重新抓取模型。";
+    }
+
+    private void CancelModelFetch()
+    {
+        var cancellation = _modelFetchCancellation;
+        _modelFetchCancellation = null;
+        cancellation?.Cancel();
+        FetchModelsButton.IsEnabled = true;
+    }
+
     private async void OnFetchModels(object sender, RoutedEventArgs e)
     {
-        var previous = ModelCombo.Text.Trim();
+        using var cancellation = new CancellationTokenSource();
+        _modelFetchCancellation = cancellation;
         FetchModelsButton.IsEnabled = false;
         ModelFetchStatus.Text = "正在抓取模型…";
         try
@@ -325,18 +343,29 @@ public partial class SettingsWindow : Window
                 key = saved.ResolveApiKey();
 
             var models = await ModelProviders.FetchModelsAsync(
-                ModelListEndpointBox.Text.Trim(), key);
+                ModelListEndpointBox.Text.Trim(), key, cancellation.Token);
+            if (!ReferenceEquals(_modelFetchCancellation, cancellation)) return;
+            var currentModel = ModelCombo.Text.Trim();
             ModelCombo.ItemsSource = models;
-            ModelCombo.Text = previous;
+            ModelCombo.Text = currentModel;
             ModelFetchStatus.Text = $"已获取 {models.Count} 个模型；请选择支持文本聊天的模型。";
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            // 输入变化或窗口关闭已使本次列表失效。
         }
         catch (Exception ex)
         {
-            ModelFetchStatus.Text = "抓取模型失败：" + ModelErrorMessage.From(ex);
+            if (ReferenceEquals(_modelFetchCancellation, cancellation))
+                ModelFetchStatus.Text = "抓取模型失败：" + ModelErrorMessage.From(ex);
         }
         finally
         {
-            FetchModelsButton.IsEnabled = true;
+            if (ReferenceEquals(_modelFetchCancellation, cancellation))
+            {
+                _modelFetchCancellation = null;
+                FetchModelsButton.IsEnabled = true;
+            }
         }
     }
 
@@ -464,6 +493,7 @@ public partial class SettingsWindow : Window
 
     private void OnWindowClosed(object? sender, EventArgs e)
     {
+        CancelModelFetch();
         ThemeService.Changed -= OnThemeServiceChanged;
         if (!_savedSettings) ThemeService.Apply(_originalThemeId);
     }
