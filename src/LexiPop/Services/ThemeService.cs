@@ -135,10 +135,6 @@ public static class ThemeService
         Changed?.Invoke();
     }
 
-    /// <summary>取当前主题的资源画刷，供代码动态生成的元素使用。</summary>
-    public static SolidColorBrush Get(string key)
-        => (SolidColorBrush)(Application.Current?.TryFindResource(key) ?? Brush("#FFFFFF"));
-
     public static SolidColorBrush Brush(string hex)
         => Brush(ParseColor(hex));
 

@@ -232,20 +232,22 @@ public partial class SelectionPopup : Window
 
     private void AddSpeakButton(string text, string label, string lcid)
     {
+        var caption = new TextBlock
+        {
+            Text = label,
+            FontSize = 12,
+        };
+        caption.SetResourceReference(TextBlock.ForegroundProperty, "ThemeTextSecondary");
+
         var button = new Border
         {
-            Child = new TextBlock
-            {
-                Text = label,
-                FontSize = 12,
-                Foreground = ThemeService.Get("ThemeTextSecondary"),
-            },
-            Background = ThemeService.Get("ThemeSurfaceElevated"),
+            Child = caption,
             CornerRadius = new CornerRadius(6),
             Padding = new Thickness(9, 4, 9, 4),
             Margin = new Thickness(0, 0, 8, 0),
             Cursor = Cursors.Hand,
         };
+        button.SetResourceReference(Border.BackgroundProperty, "ThemeSurfaceElevated");
 
         button.MouseLeftButtonUp += (_, _) => SpeechService.Speak(text, lcid);
         SpeakPanel.Children.Add(button);
