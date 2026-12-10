@@ -98,14 +98,28 @@ public sealed class DictionaryStore
 
         if (word.EndsWith("ed", StringComparison.OrdinalIgnoreCase))
         {
-            yield return word[..^2];
+            var stem = word[..^2];
+            yield return stem;
             yield return word[..^1];
+            if (HasDoubledFinalConsonant(stem)) yield return stem[..^1];
         }
 
         if (word.EndsWith("ing", StringComparison.OrdinalIgnoreCase))
         {
-            yield return word[..^3];
-            yield return word[..^3] + "e";
+            var stem = word[..^3];
+            yield return stem;
+            yield return stem + "e";
+            if (HasDoubledFinalConsonant(stem)) yield return stem[..^1];
         }
+    }
+
+    private static bool HasDoubledFinalConsonant(string stem)
+    {
+        if (stem.Length < 4) return false;
+
+        var final = char.ToLowerInvariant(stem[^1]);
+        return final == char.ToLowerInvariant(stem[^2]) &&
+               "bdgmnprt".Contains(final) &&
+               "aeiou".Contains(char.ToLowerInvariant(stem[^3]));
     }
 }

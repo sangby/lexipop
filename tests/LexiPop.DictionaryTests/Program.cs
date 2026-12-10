@@ -13,16 +13,20 @@ try
     {
         writer.Write(Encoding.ASCII.GetBytes("LXPD"));
         writer.Write((ushort)1);
-        writer.Write(1);
-        WriteUtf8(writer, "cat");
-        WriteUtf8(writer, "");
-        var translation = Encoding.UTF8.GetBytes("猫");
-        writer.Write((uint)translation.Length);
-        writer.Write(translation);
-        writer.Write((byte)1);
-        writer.Write((byte)0);
-        writer.Write((uint)0);
-        writer.Write((uint)0);
+        var words = new[] { "cat", "run", "stop", "sit", "cal" };
+        writer.Write(words.Length);
+        foreach (var word in words)
+        {
+            WriteUtf8(writer, word);
+            WriteUtf8(writer, "");
+            var translation = Encoding.UTF8.GetBytes("测试释义");
+            writer.Write((uint)translation.Length);
+            writer.Write(translation);
+            writer.Write((byte)1);
+            writer.Write((byte)0);
+            writer.Write((uint)0);
+            writer.Write((uint)0);
+        }
     }
 
     var dictionary = DictionaryStore.TryLoad(path)
@@ -31,8 +35,13 @@ try
     Require(dictionary.Lookup("cats")?.Word == "cat", "小写复数未命中");
     Require(dictionary.Lookup("CATS")?.Word == "cat", "大写复数未命中");
     Require(dictionary.Lookup("Cats")?.Word == "cat", "首字母大写复数未命中");
+    Require(dictionary.Lookup("running")?.Word == "run", "双写辅音 ing 未命中");
+    Require(dictionary.Lookup("RUNNING")?.Word == "run", "大写双写辅音 ing 未命中");
+    Require(dictionary.Lookup("stopped")?.Word == "stop", "双写辅音 ed 未命中");
+    Require(dictionary.Lookup("SITTING")?.Word == "sit", "另一种双写辅音 ing 未命中");
+    Require(dictionary.Lookup("calling") is null, "普通双 l 词错误还原为 cal");
     Require(dictionary.Lookup("dogs") is null, "无关词错误命中");
-    Console.WriteLine("词库复数查找检查通过。");
+    Console.WriteLine("词库复数与双写辅音词形查找检查通过。");
 }
 finally
 {
