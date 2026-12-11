@@ -136,15 +136,16 @@ public sealed class TranslationCache
 
     private void SetLocked(string source, string translation)
     {
-        if (_entries.Count >= MaxEntries)
+        var key = Key(source);
+        if (!_entries.ContainsKey(key) && _entries.Count >= MaxEntries)
         {
-            foreach (var key in _entries.Keys.Take(MaxEntries / 2).ToList())
+            foreach (var oldKey in _entries.Keys.Take(MaxEntries / 2).ToList())
             {
-                _entries.Remove(key);
+                _entries.Remove(oldKey);
             }
         }
 
-        _entries[Key(source)] = translation;
+        _entries[key] = translation;
         SaveLocked();
     }
 
@@ -160,7 +161,7 @@ public sealed class TranslationCache
 
             lock (_lock)
             {
-                foreach (var pair in loaded)
+                foreach (var pair in loaded.Skip(Math.Max(0, loaded.Count - MaxEntries)))
                 {
                     _entries[pair.Key] = pair.Value;
                 }

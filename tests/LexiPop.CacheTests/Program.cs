@@ -1,3 +1,6 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using LexiPop.Services;
 
 var directory = Path.Combine(Directory.GetCurrentDirectory(), ".tmp",
@@ -42,7 +45,31 @@ try
     Require(afterNewRequest.TryGet("fresh", out var fresh) && fresh == "新模型结果",
         "新请求结果未持久化");
     Require(!afterNewRequest.TryGet("late", out _), "过期请求结果被持久化");
-    Console.WriteLine("缓存完整性检查通过。");
+
+    var oversizedPath = Path.Combine(directory, "oversized-cache.json");
+    var oversizedEntries = new Dictionary<string, string>();
+    for (var i = 0; i < 2005; i++)
+    {
+        var source = "source-" + i;
+        var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(source)));
+        oversizedEntries[key] = "translation-" + i;
+    }
+    File.WriteAllText(oversizedPath, JsonSerializer.Serialize(oversizedEntries));
+
+    var bounded = new TranslationCache(oversizedPath);
+    Require(bounded.Count == 2000, "启动时未限制超量缓存记录");
+    Require(!bounded.TryGet("source-0", out _), "未丢弃最早的超量记录");
+    Require(bounded.TryGet("source-5", out _), "误丢弃容量范围内的记录");
+    Require(bounded.TryGet("source-2004", out _), "最新缓存记录未保留");
+
+    bounded.Set("source-2004", "updated");
+    Require(bounded.Count == 2000 && bounded.TryGet("source-5", out _),
+        "覆盖已有记录时错误地淘汰了缓存");
+    var persistedBounded = new TranslationCache(oversizedPath);
+    Require(persistedBounded.Count == 2000 &&
+            persistedBounded.TryGet("source-2004", out var updated) && updated == "updated",
+        "覆盖已有记录后未持久化容量限制和新译文");
+    Console.WriteLine("缓存完整性与容量限制检查通过。");
 }
 finally
 {
