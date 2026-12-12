@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -21,10 +22,17 @@ public partial class SettingsWindow : Window
     private bool _loading;
     private bool _savedSettings;
     private CancellationTokenSource? _modelFetchCancellation;
+    private CancellationTokenSource? _modelTestCancellation;
+    private readonly DependencyPropertyDescriptor? _modelTextDescriptor;
 
     public SettingsWindow()
     {
         InitializeComponent();
+        ApiKeyBox.TextChanged += OnModelTestInputChanged;
+        EndpointBox.TextChanged += OnModelTestInputChanged;
+        _modelTextDescriptor = DependencyPropertyDescriptor.FromProperty(
+            ComboBox.TextProperty, typeof(ComboBox));
+        _modelTextDescriptor?.AddValueChanged(ModelCombo, OnModelTestInputChanged);
         _originalThemeId = ThemeService.Current.Id;
         SourceInitialized += OnSourceInitialized;
         Activated += OnWindowActivated;
@@ -155,31 +163,72 @@ public partial class SettingsWindow : Window
 
         var provider = (ProviderCombo.SelectedItem as ModelProvider)?.Id ?? "custom";
         var saved = AppSettings.Load();
-        var key = ApiKeyBox.Text.Trim();
+        var enteredKey = ApiKeyBox.Text.Trim();
+        var key = enteredKey;
         if (key.Length == 0 && provider == saved.ProviderId)
             key = saved.ResolveApiKey();
 
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        _modelTestCancellation = cancellation;
         TestModelButton.IsEnabled = false;
         ModelTestStatus.Text = "正在发送测试请求…";
+
+        bool IsCurrentRequest() =>
+            ReferenceEquals(_modelTestCancellation, cancellation) &&
+            provider == ((ProviderCombo.SelectedItem as ModelProvider)?.Id ?? "custom") &&
+            endpoint == EndpointBox.Text.Trim() &&
+            model == ModelCombo.Text.Trim() &&
+            enteredKey == ApiKeyBox.Text.Trim();
+
         try
         {
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
             var translator = new ChatTranslator(provider, key, model, endpoint);
-            await translator.TranslateAsync("hello", timeout.Token);
+            await translator.TranslateAsync("hello", cancellation.Token);
+            if (!IsCurrentRequest()) return;
             ModelTestStatus.Text = "模型连接正常，已收到文本回复。";
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (!IsCurrentRequest())
+        {
+            // 配置变化或窗口关闭已使本次测试失效。
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
             ModelTestStatus.Text = "模型测试超时（20 秒）。";
         }
         catch (Exception ex)
         {
-            ModelTestStatus.Text = "模型测试失败：" + ModelErrorMessage.From(ex);
+            if (IsCurrentRequest())
+                ModelTestStatus.Text = "模型测试失败：" + ModelErrorMessage.From(ex);
         }
         finally
         {
-            TestModelButton.IsEnabled = true;
+            if (ReferenceEquals(_modelTestCancellation, cancellation))
+            {
+                _modelTestCancellation = null;
+                TestModelButton.IsEnabled = true;
+            }
         }
+    }
+
+    private void OnModelTestInputChanged(object? sender, EventArgs e)
+    {
+        if (_loading || !IsInitialized) return;
+        InvalidateModelTest();
+    }
+
+    private void InvalidateModelTest()
+    {
+        var hadTest = _modelTestCancellation is not null || ModelTestStatus.Text.Length > 0;
+        CancelModelTest();
+        if (hadTest) ModelTestStatus.Text = "配置已更改，请重新测试模型连接。";
+    }
+
+    private void CancelModelTest()
+    {
+        var cancellation = _modelTestCancellation;
+        _modelTestCancellation = null;
+        cancellation?.Cancel();
+        TestModelButton.IsEnabled = true;
     }
 
     private async void OnTestSpeech(object sender, RoutedEventArgs e)
@@ -303,6 +352,7 @@ public partial class SettingsWindow : Window
     {
         if (_loading || ProviderCombo.SelectedItem is not ModelProvider provider) return;
         CancelModelFetch();
+        InvalidateModelTest();
         EndpointBox.Text = provider.ChatEndpoint;
         ModelListEndpointBox.Text = provider.ModelsEndpoint;
         ModelCombo.ItemsSource = null;
@@ -494,6 +544,8 @@ public partial class SettingsWindow : Window
     private void OnWindowClosed(object? sender, EventArgs e)
     {
         CancelModelFetch();
+        CancelModelTest();
+        _modelTextDescriptor?.RemoveValueChanged(ModelCombo, OnModelTestInputChanged);
         ThemeService.Changed -= OnThemeServiceChanged;
         if (!_savedSettings) ThemeService.Apply(_originalThemeId);
     }
