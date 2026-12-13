@@ -33,7 +33,7 @@ public static class ClipboardCapture
             }
             catch
             {
-                return null;
+                // 目标程序可能仍在短暂占用剪贴板；在现有时限内再试。
             }
         }
 
