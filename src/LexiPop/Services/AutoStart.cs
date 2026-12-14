@@ -16,18 +16,21 @@ public static class AutoStart
         return key?.GetValue(ValueName) is string value && value.Length > 0;
     }
 
-    public static void Toggle()
+    public static void Toggle() => SetEnabled(!IsEnabled());
+
+    public static void SetEnabled(bool enabled)
     {
         using var key = Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: true)
                         ?? Registry.CurrentUser.CreateSubKey(RunKeyPath);
         if (key is null) return;
 
-        if (IsEnabled())
+        if (!enabled)
         {
             key.DeleteValue(ValueName, throwOnMissingValue: false);
             return;
         }
 
+        // 即使已有自启动项也重写路径：程序移动后旧值可能仍指向不存在的 exe。
         var exePath = Environment.ProcessPath;
         if (!string.IsNullOrEmpty(exePath))
         {

@@ -54,6 +54,8 @@ LexiPop 是一款 Windows 划词翻译工具。它常驻系统托盘：选中文
 
 设置也保存在 `%LOCALAPPDATA%\LexiPop`。设置页保存的 API Key 会写入本机的 `settings.json`；如果不希望把 Key 写入该文件，可使用 `LEXIPOP_API_KEY` 环境变量，它的优先级高于设置文件。退出程序请使用托盘菜单中的「退出」。
 
+「开机自启」使用当前用户的 Windows `Run` 注册表项。若移动或替换了 `LexiPop.exe`，请从新位置启动程序并在设置页点击「保存」；已勾选自启动时也会更新为当前运行文件的路径。
+
 ## 从源码构建
 
 需要 Windows 与 .NET 10 SDK。在 PowerShell 中运行：

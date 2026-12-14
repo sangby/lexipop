@@ -504,11 +504,7 @@ public partial class SettingsWindow : Window
             return;
         }
 
-        var wantAutoStart = AutoStartCheck.IsChecked == true;
-        if (wantAutoStart != AutoStart.IsEnabled())
-        {
-            AutoStart.Toggle();
-        }
+        AutoStart.SetEnabled(AutoStartCheck.IsChecked == true);
 
         SettingsApplied?.Invoke();
         _savedSettings = true;
