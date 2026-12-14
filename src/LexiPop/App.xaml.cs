@@ -58,11 +58,11 @@ public partial class App : Application
         base.OnStartup(e);
 
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
-            Log("Unhandled: " + args.ExceptionObject);
+            Log("Unhandled: " + args.ExceptionObject.GetType().Name);
 
         DispatcherUnhandledException += (_, args) =>
         {
-            Log("Dispatcher: " + args.Exception);
+            Log("Dispatcher: " + args.Exception.GetType().Name);
             args.Handled = true;
         };
 
@@ -123,7 +123,7 @@ public partial class App : Application
             }
             catch (Exception ex)
             {
-                Log("tray unavailable: " + ex.Message);
+                Log("tray unavailable: " + ex.GetType().Name);
             }
 
             if (_tray?.IsRegistered != true)
@@ -176,7 +176,7 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            Log("FATAL: " + ex);
+            Log("FATAL: " + ex.GetType().Name);
 
             MessageBox.Show(
                 $"启动失败：{ex.Message}",
