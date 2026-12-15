@@ -11,6 +11,8 @@ namespace LexiPop.Services;
 public sealed class DictionaryStore
 {
     private const string Magic = "LXPD";
+    private static readonly char[] EdgePunctuation =
+        ".,!?;:，。！？；：“”‘’\"'()[]（）【】".ToCharArray();
 
     private readonly Dictionary<string, DictionaryEntry> _entries;
 
@@ -72,6 +74,18 @@ public sealed class DictionaryStore
         var key = word.Trim();
         if (key.Length == 0) return null;
 
+        var entry = LookupCore(key);
+        if (entry is not null) return entry;
+
+        // 原样查找优先；只在未命中时去掉选区两端常见标点。
+        var withoutPunctuation = key.Trim(EdgePunctuation).Trim();
+        return withoutPunctuation.Length > 0 && withoutPunctuation != key
+            ? LookupCore(withoutPunctuation)
+            : null;
+    }
+
+    private DictionaryEntry? LookupCore(string key)
+    {
         if (_entries.TryGetValue(key, out var entry)) return entry;
 
         // 去掉常见词形后缀再试一次
