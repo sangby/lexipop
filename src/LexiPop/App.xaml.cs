@@ -110,9 +110,9 @@ public partial class App : Application
             }
 
             ThemeService.Apply(settings.ThemeId);
-            Log($"theme: {settings.ThemeId}");
+            Log("theme: applied");
 
-            Log($"settings: provider={settings.ProviderId} key configured={!string.IsNullOrEmpty(settings.ResolveApiKey())}");
+            Log($"settings: key configured={!string.IsNullOrEmpty(settings.ResolveApiKey())}");
 
             try
             {
@@ -203,7 +203,7 @@ public partial class App : Application
         _recallRegistered = _messageWindow?.RegisterHotkey(
             MessageWindow.HotkeyRecall, recall.Item1, recall.Item2) ?? false;
 
-        Log($"hotkey: translate={_translateRegistered} ({settings.HotkeyTranslate}), recall={_recallRegistered} ({settings.HotkeyRecall})");
+        Log($"hotkey: translate={_translateRegistered}, recall={_recallRegistered}");
     }
 
     private void ApplySelectionButtonSetting(bool showButton)

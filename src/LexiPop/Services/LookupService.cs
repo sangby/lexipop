@@ -63,7 +63,7 @@ public sealed class LookupService
         }
 
         _translator = new ChatTranslator(settings.ProviderId, key, settings.Model, settings.Endpoint);
-        App.Log($"translator: reloaded provider={settings.ProviderId} model={settings.Model}");
+        App.Log("translator: reloaded");
     }
 
     public int DictionaryCount => _dictionary?.Count ?? 0;
