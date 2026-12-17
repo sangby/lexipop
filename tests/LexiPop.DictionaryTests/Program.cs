@@ -13,7 +13,7 @@ try
     {
         writer.Write(Encoding.ASCII.GetBytes("LXPD"));
         writer.Write((ushort)1);
-        var words = new[] { "cat", "cat!", "run", "stop", "sit", "cal" };
+        var words = new[] { "cat", "cat!", "cat's", "bird", "bird'", "run", "stop", "sit", "cal" };
         writer.Write(words.Length);
         foreach (var word in words)
         {
@@ -41,6 +41,11 @@ try
     Require(dictionary.Lookup("“ cat ”")?.Word == "cat", "引号与词之间的空格未去除");
     Require(dictionary.Lookup(" (running). ")?.Word == "run", "括号与句末标点中的词形未命中");
     Require(dictionary.Lookup("cat!")?.Word == "cat!", "带标点的原有词条未优先命中");
+    Require(dictionary.Lookup("cat's")?.Word == "cat's", "所有格原有词条未优先命中");
+    Require(dictionary.Lookup("bird's")?.Word == "bird", "直引号所有格未回退到原形");
+    Require(dictionary.Lookup("bird'")?.Word == "bird'", "直引号结尾的原有词条未优先命中");
+    Require(dictionary.Lookup("“BIRD’S,”")?.Word == "bird", "弯引号所有格与句末标点未回退到原形");
+    Require(dictionary.Lookup("bird's nest") is null, "多词所有格选区错误命中单词");
     Require(dictionary.Lookup("cat dog.") is null, "多词选区错误命中单词");
     Require(dictionary.Lookup("cat#") is null, "词内符号被当作句末标点移除");
     Require(dictionary.Lookup("running")?.Word == "run", "双写辅音 ing 未命中");
@@ -49,7 +54,7 @@ try
     Require(dictionary.Lookup("SITTING")?.Word == "sit", "另一种双写辅音 ing 未命中");
     Require(dictionary.Lookup("calling") is null, "普通双 l 词错误还原为 cal");
     Require(dictionary.Lookup("dogs") is null, "无关词错误命中");
-    Console.WriteLine("词库标点、复数与双写辅音词形查找检查通过。");
+    Console.WriteLine("词库标点、所有格、复数与双写辅音词形查找检查通过。");
 }
 finally
 {
