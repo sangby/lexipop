@@ -281,6 +281,10 @@ internal static class NativeMethods
     public const uint KEYEVENTF_KEYUP = 0x0002;
     public const ushort VK_CONTROL = 0x11;
     public const ushort VK_C = 0x43;
+    private const int VK_SHIFT = 0x10;
+    private const int VK_MENU = 0x12;
+    private const int VK_LWIN = 0x5B;
+    private const int VK_RWIN = 0x5C;
 
     [StructLayout(LayoutKind.Sequential)]
     public struct MOUSEINPUT
@@ -330,11 +334,22 @@ internal static class NativeMethods
     public static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
 
     [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int vKey);
+
+    [DllImport("user32.dll")]
     public static extern uint GetClipboardSequenceNumber();
 
-    /// <summary>发送一次 Ctrl+C，模拟“复制当前选区”。</summary>
-    public static void SendCtrlC()
+    /// <summary>用户正在按键时不注入 Ctrl+C，以免释放其按住的 Ctrl。</summary>
+    public static bool AreCopyKeysDown() =>
+        GetAsyncKeyState(VK_CONTROL) < 0 || GetAsyncKeyState(VK_C) < 0 ||
+        GetAsyncKeyState(VK_SHIFT) < 0 || GetAsyncKeyState(VK_MENU) < 0 ||
+        GetAsyncKeyState(VK_LWIN) < 0 || GetAsyncKeyState(VK_RWIN) < 0;
+
+    /// <summary>仅在用户没有按着相关按键时模拟 Ctrl+C。</summary>
+    public static bool TrySendCtrlC()
     {
+        if (AreCopyKeysDown()) return false;
+
         var inputs = new INPUT[4];
 
         inputs[0].type = INPUT_KEYBOARD;
@@ -349,6 +364,6 @@ internal static class NativeMethods
         inputs[3].type = INPUT_KEYBOARD;
         inputs[3].u.ki = new KEYBDINPUT { wVk = VK_CONTROL, dwFlags = KEYEVENTF_KEYUP };
 
-        SendInput(4, inputs, Marshal.SizeOf<INPUT>());
+        return SendInput(4, inputs, Marshal.SizeOf<INPUT>()) == 4;
     }
 }

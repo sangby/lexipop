@@ -12,13 +12,21 @@ public static class ClipboardCapture
     private const int TimeoutMilliseconds = 500;
     private const int PollIntervalMilliseconds = 20;
 
-    public static string? TryCapture()
+    public static string? TryCapture(bool waitForKeyboardRelease = false)
     {
+        var deadline = Environment.TickCount64 + TimeoutMilliseconds;
+
+        // 主动热键可能在 Ctrl/Alt 尚未松开时触发；被动拖选则立即让出手动快捷键。
+        if (waitForKeyboardRelease)
+        {
+            while (NativeMethods.AreCopyKeysDown() && Environment.TickCount64 < deadline)
+                Thread.Sleep(PollIntervalMilliseconds);
+        }
+        if (NativeMethods.AreCopyKeysDown() || Environment.TickCount64 >= deadline) return null;
+
         var sequence = NativeMethods.GetClipboardSequenceNumber();
 
-        NativeMethods.SendCtrlC();
-
-        var deadline = Environment.TickCount64 + TimeoutMilliseconds;
+        if (!NativeMethods.TrySendCtrlC()) return null;
 
         while (Environment.TickCount64 < deadline)
         {

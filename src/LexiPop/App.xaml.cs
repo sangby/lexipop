@@ -321,7 +321,7 @@ public partial class App : Application
         if (id != MessageWindow.HotkeyTranslate) return;
 
         // 先取词，再显示浮窗：浮窗出现后会改变 UIA 的焦点。
-        var (selected, diagnostics) = CaptureSelection();
+        var (selected, diagnostics) = CaptureSelection(waitForKeyboardRelease: true);
         RecordCapture(selected, diagnostics);
         Log($"hotkey {id} -> {diagnostics}");
 
@@ -427,9 +427,10 @@ public partial class App : Application
 
     /// <summary>
     /// 取词：UIA 优先，失败可选回退到模拟 Ctrl+C 读剪贴板。
-    /// 划词浮窗场景传 allowClipboard=false，避免拖窗口/拖文件时误触发复制。
+    /// 拖选后的自动取词不等待用户松键；主动热键可在原有时限内等待后再回退。
     /// </summary>
-    private static (string? Text, string Diagnostics) CaptureSelection(bool allowClipboard = true)
+    private static (string? Text, string Diagnostics) CaptureSelection(
+        bool allowClipboard = true, bool waitForKeyboardRelease = false)
     {
         var (uiaText, uiaDiagnostics) = CaptureByUia();
         if (!string.IsNullOrWhiteSpace(uiaText))
@@ -442,7 +443,7 @@ public partial class App : Application
             return (null, $"uia:{uiaDiagnostics}|clip=off");
         }
 
-        var clipboardText = ClipboardCapture.TryCapture();
+        var clipboardText = ClipboardCapture.TryCapture(waitForKeyboardRelease);
         return (clipboardText, $"uia:{uiaDiagnostics}|clip={clipboardText?.Length ?? 0}");
     }
 
