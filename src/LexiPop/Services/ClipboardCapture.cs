@@ -37,7 +37,7 @@ public static class ClipboardCapture
             try
             {
                 var text = Clipboard.GetText()?.Trim();
-                return string.IsNullOrWhiteSpace(text) ? null : text;
+                if (!string.IsNullOrWhiteSpace(text)) return text;
             }
             catch
             {
