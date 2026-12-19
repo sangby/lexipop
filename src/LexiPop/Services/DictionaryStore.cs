@@ -44,7 +44,7 @@ public sealed class DictionaryStore
             {
                 var word = ReadUtf8(reader, reader.ReadUInt16());
                 var phonetic = ReadUtf8(reader, reader.ReadUInt16());
-                var translation = ReadUtf8(reader, (int)reader.ReadUInt32());
+                var translation = ReadUtf8(reader, checked((int)reader.ReadUInt32()));
 
                 var pos = reader.ReadByte();
                 var collins = reader.ReadByte();
@@ -64,8 +64,11 @@ public sealed class DictionaryStore
 
     private static string ReadUtf8(BinaryReader reader, int length)
     {
-        if (length <= 0) return string.Empty;
+        if (length == 0) return string.Empty;
+        if (length < 0 || length > reader.BaseStream.Length - reader.BaseStream.Position)
+            throw new InvalidDataException("词库字符串长度无效。");
         var bytes = reader.ReadBytes(length);
+        if (bytes.Length != length) throw new EndOfStreamException();
         return Encoding.UTF8.GetString(bytes);
     }
 

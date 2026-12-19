@@ -54,7 +54,25 @@ try
     Require(dictionary.Lookup("SITTING")?.Word == "sit", "另一种双写辅音 ing 未命中");
     Require(dictionary.Lookup("calling") is null, "普通双 l 词错误还原为 cal");
     Require(dictionary.Lookup("dogs") is null, "无关词错误命中");
-    Console.WriteLine("词库标点、所有格、复数与双写辅音词形查找检查通过。");
+
+    var invalidPath = Path.Combine(directory, "invalid-length.bin");
+    using (var stream = File.Create(invalidPath))
+    using (var writer = new BinaryWriter(stream))
+    {
+        writer.Write(Encoding.ASCII.GetBytes("LXPD"));
+        writer.Write((ushort)1);
+        writer.Write(1);
+        WriteUtf8(writer, "cat");
+        WriteUtf8(writer, "");
+        writer.Write(uint.MaxValue);
+        writer.Write((byte)1);
+        writer.Write((byte)0);
+        writer.Write((uint)0);
+        writer.Write((uint)0);
+    }
+    Require(DictionaryStore.TryLoad(invalidPath) is null,
+        "超出有符号整数范围的译文长度被当成空译文加载");
+    Console.WriteLine("词库查找与损坏长度校验通过。");
 }
 finally
 {
