@@ -11,6 +11,7 @@ namespace LexiPop.Services;
 public sealed class DictionaryStore
 {
     private const string Magic = "LXPD";
+    private const int MinRecordBytes = 18; // 三个长度字段及四个元数据字段，不含字符串内容
     private static readonly char[] EdgePunctuation =
         ".,!?;:，。！？；：“”‘’\"'()[]（）【】".ToCharArray();
 
@@ -36,7 +37,8 @@ public sealed class DictionaryStore
             if (version != 1) return null;
 
             var count = reader.ReadInt32();
-            if (count <= 0 || count > 5_000_000) return null;
+            if (count <= 0 || count > 5_000_000 ||
+                count > (stream.Length - stream.Position) / MinRecordBytes) return null;
 
             var entries = new Dictionary<string, DictionaryEntry>(count, StringComparer.OrdinalIgnoreCase);
 

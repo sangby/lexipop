@@ -72,7 +72,21 @@ try
     }
     Require(DictionaryStore.TryLoad(invalidPath) is null,
         "超出有符号整数范围的译文长度被当成空译文加载");
-    Console.WriteLine("词库查找与损坏长度校验通过。");
+
+    var invalidCountPath = Path.Combine(directory, "invalid-count.bin");
+    using (var stream = File.Create(invalidCountPath))
+    using (var writer = new BinaryWriter(stream))
+    {
+        writer.Write(Encoding.ASCII.GetBytes("LXPD"));
+        writer.Write((ushort)1);
+        writer.Write(5_000_000);
+    }
+    var allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
+    Require(DictionaryStore.TryLoad(invalidCountPath) is null,
+        "记录数超过文件容量的词库被加载");
+    Require(GC.GetAllocatedBytesForCurrentThread() - allocatedBefore < 10_000_000,
+        "损坏词库在拒绝前分配了过大的字典");
+    Console.WriteLine("词库查找与损坏记录校验通过。");
 }
 finally
 {
