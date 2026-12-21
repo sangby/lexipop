@@ -12,6 +12,7 @@ public sealed class DictionaryStore
 {
     private const string Magic = "LXPD";
     private const int MinRecordBytes = 18; // 三个长度字段及四个元数据字段，不含字符串内容
+    private static readonly UTF8Encoding StrictUtf8 = new(false, true);
     private static readonly char[] EdgePunctuation =
         ".,!?;:，。！？；：“”‘’\"'()[]（）【】".ToCharArray();
 
@@ -71,7 +72,7 @@ public sealed class DictionaryStore
             throw new InvalidDataException("词库字符串长度无效。");
         var bytes = reader.ReadBytes(length);
         if (bytes.Length != length) throw new EndOfStreamException();
-        return Encoding.UTF8.GetString(bytes);
+        return StrictUtf8.GetString(bytes);
     }
 
     public DictionaryEntry? Lookup(string word)

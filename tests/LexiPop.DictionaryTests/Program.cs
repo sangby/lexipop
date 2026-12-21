@@ -86,6 +86,25 @@ try
         "记录数超过文件容量的词库被加载");
     Require(GC.GetAllocatedBytesForCurrentThread() - allocatedBefore < 10_000_000,
         "损坏词库在拒绝前分配了过大的字典");
+
+    var invalidUtf8Path = Path.Combine(directory, "invalid-utf8.bin");
+    using (var stream = File.Create(invalidUtf8Path))
+    using (var writer = new BinaryWriter(stream))
+    {
+        writer.Write(Encoding.ASCII.GetBytes("LXPD"));
+        writer.Write((ushort)1);
+        writer.Write(1);
+        writer.Write((ushort)2);
+        writer.Write(new byte[] { 0xC3, 0x28 });
+        WriteUtf8(writer, "");
+        writer.Write((uint)0);
+        writer.Write((byte)0);
+        writer.Write((byte)0);
+        writer.Write((uint)0);
+        writer.Write((uint)0);
+    }
+    Require(DictionaryStore.TryLoad(invalidUtf8Path) is null,
+        "无效 UTF-8 词条被替换字符掩盖并加载");
     Console.WriteLine("词库查找与损坏记录校验通过。");
 }
 finally
