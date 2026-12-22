@@ -106,7 +106,7 @@ public partial class App : Application
             var settings = AppSettings.Load();
             if (!File.Exists(AppSettings.FilePath) && AppSettings.TrySave(settings))
             {
-                Log($"settings template created: {AppSettings.FilePath}");
+                Log("settings template created");
             }
 
             ThemeService.Apply(settings.ThemeId);

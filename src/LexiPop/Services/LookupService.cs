@@ -26,7 +26,7 @@ public sealed class LookupService
         _dictionary = DictionaryStore.TryLoad(path);
 
         App.Log(_dictionary is null
-            ? $"dict: not found at {path}"
+            ? "dict: unavailable"
             : $"dict: loaded {_dictionary.Count} entries");
 
         ConfigureTranslator(clearCache: false);
