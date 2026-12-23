@@ -13,7 +13,7 @@ try
     {
         writer.Write(Encoding.ASCII.GetBytes("LXPD"));
         writer.Write((ushort)1);
-        var words = new[] { "cat", "cat!", "cat's", "bird", "bird'", "run", "stop", "sit", "cal" };
+        var words = new[] { "cat", "cat!", "cat's", "bird", "bird'", "run", "stop", "sit", "cal", "study", "die", "dy" };
         writer.Write(words.Length);
         foreach (var word in words)
         {
@@ -52,6 +52,9 @@ try
     Require(dictionary.Lookup("RUNNING")?.Word == "run", "大写双写辅音 ing 未命中");
     Require(dictionary.Lookup("stopped")?.Word == "stop", "双写辅音 ed 未命中");
     Require(dictionary.Lookup("SITTING")?.Word == "sit", "另一种双写辅音 ing 未命中");
+    Require(dictionary.Lookup("studied")?.Word == "study", "ied 过去式未还原为 y 结尾原形");
+    Require(dictionary.Lookup("STUDIED")?.Word == "study", "大写 ied 过去式未还原为 y 结尾原形");
+    Require(dictionary.Lookup("died")?.Word == "die", "现有去 d 候选未优先于 ied 到 y 候选");
     Require(dictionary.Lookup("calling") is null, "普通双 l 词错误还原为 cal");
     Require(dictionary.Lookup("dogs") is null, "无关词错误命中");
 

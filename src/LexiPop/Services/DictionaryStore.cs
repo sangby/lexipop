@@ -125,6 +125,8 @@ public sealed class DictionaryStore
             var stem = word[..^2];
             yield return stem;
             yield return word[..^1];
+            if (word.EndsWith("ied", StringComparison.OrdinalIgnoreCase))
+                yield return word[..^3] + "y";
             if (HasDoubledFinalConsonant(stem)) yield return stem[..^1];
         }
 
