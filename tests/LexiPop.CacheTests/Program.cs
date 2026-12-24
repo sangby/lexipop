@@ -69,6 +69,35 @@ try
     Require(persistedBounded.Count == 2000 &&
             persistedBounded.TryGet("source-2004", out var updated) && updated == "updated",
         "覆盖已有记录后未持久化容量限制和新译文");
+
+    var malformedPath = Path.Combine(directory, "malformed-cache.json");
+    var badKey = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("bad")));
+    var goodKey = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("good")));
+    File.WriteAllText(malformedPath, JsonSerializer.Serialize(new Dictionary<string, string?>
+    {
+        [badKey] = null,
+        [goodKey] = "正常译文",
+    }));
+    var recovered = new TranslationCache(malformedPath);
+    Require(recovered.Count == 1 && !recovered.TryGet("bad", out _),
+        "null 译文被错误地当成缓存命中");
+    Require(recovered.TryGet("good", out var good) && good == "正常译文",
+        "跳过 null 译文时丢失了同文件中的有效记录");
+    recovered.Set("bad", "重新翻译");
+    Require(new TranslationCache(malformedPath).TryGet("bad", out var repaired) && repaired == "重新翻译",
+        "无效记录无法通过后续翻译修复");
+
+    var mostlyNullPath = Path.Combine(directory, "mostly-null-cache.json");
+    var mostlyNullEntries = new Dictionary<string, string?> { [goodKey] = "正常译文" };
+    for (var i = 0; i < 2000; i++)
+    {
+        var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("null-" + i)));
+        mostlyNullEntries[key] = null;
+    }
+    File.WriteAllText(mostlyNullPath, JsonSerializer.Serialize(mostlyNullEntries));
+    var usable = new TranslationCache(mostlyNullPath);
+    Require(usable.Count == 1 && usable.TryGet("good", out var retained) && retained == "正常译文",
+        "大量 null 记录挤掉了较早的有效译文");
     Console.WriteLine("缓存完整性与容量限制检查通过。");
 }
 finally

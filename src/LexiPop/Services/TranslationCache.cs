@@ -156,14 +156,15 @@ public sealed class TranslationCache
             if (!File.Exists(_path)) return;
 
             var json = File.ReadAllText(_path);
-            var loaded = JsonSerializer.Deserialize<Dictionary<string, string>>(json);
+            var loaded = JsonSerializer.Deserialize<Dictionary<string, string?>>(json);
             if (loaded is null) return;
 
             lock (_lock)
             {
-                foreach (var pair in loaded.Skip(Math.Max(0, loaded.Count - MaxEntries)))
+                foreach (var pair in loaded.Where(pair => pair.Value is not null).TakeLast(MaxEntries))
                 {
-                    _entries[pair.Key] = pair.Value;
+                    if (pair.Value is { } translation)
+                        _entries[pair.Key] = translation;
                 }
             }
         }
