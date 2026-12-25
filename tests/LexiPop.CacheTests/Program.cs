@@ -98,6 +98,28 @@ try
     var usable = new TranslationCache(mostlyNullPath);
     Require(usable.Count == 1 && usable.TryGet("good", out var retained) && retained == "正常译文",
         "大量 null 记录挤掉了较早的有效译文");
+
+    var wrongTypesPath = Path.Combine(directory, "wrong-types-cache.json");
+    var laterKey = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("later")));
+    var objectKey = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("object")));
+    var arrayKey = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("array")));
+    File.WriteAllText(wrongTypesPath, JsonSerializer.Serialize(new Dictionary<string, object?>
+    {
+        [goodKey] = "正常译文",
+        [badKey] = 42,
+        [objectKey] = new { message = "无效" },
+        [arrayKey] = new[] { "无效" },
+        [laterKey] = "后续译文",
+    }));
+    var mixedTypes = new TranslationCache(wrongTypesPath);
+    Require(mixedTypes.Count == 2 &&
+            mixedTypes.TryGet("good", out var beforeInvalid) && beforeInvalid == "正常译文" &&
+            mixedTypes.TryGet("later", out var afterInvalid) && afterInvalid == "后续译文",
+        "非字符串记录导致整份缓存中的有效译文丢失");
+    Require(!mixedTypes.TryGet("bad", out _) &&
+            !mixedTypes.TryGet("object", out _) &&
+            !mixedTypes.TryGet("array", out _),
+        "非字符串译文被错误地当成缓存命中");
     Console.WriteLine("缓存完整性与容量限制检查通过。");
 }
 finally
