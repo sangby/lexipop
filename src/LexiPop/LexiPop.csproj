@@ -21,6 +21,7 @@
   <ItemGroup>
     <!-- 同时启用 WPF 与 WinForms 时，去掉 WinForms 的隐式 using，避免 Application / KeyEventArgs 冲突 -->
     <Using Remove="System.Windows.Forms" />
+    <InternalsVisibleTo Include="LexiPop.SettingsTests" />
   </ItemGroup>
 
   <ItemGroup>

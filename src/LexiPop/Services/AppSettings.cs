@@ -82,6 +82,19 @@ public sealed class AppSettings
             root.TryGetProperty("EnableSelectionPopup", out var oldPopup) &&
             oldPopup.ValueKind is JsonValueKind.True or JsonValueKind.False)
             settings.ShowSelectionButton = oldPopup.GetBoolean();
+
+        // JSON null 可覆盖非空字符串属性的初始值；保留其余已成功读取的设置。
+        var defaults = new AppSettings();
+        settings.ProviderId ??= defaults.ProviderId;
+        settings.ApiKey ??= defaults.ApiKey;
+        settings.Model ??= defaults.Model;
+        settings.Endpoint ??= defaults.Endpoint;
+        settings.ModelListEndpoint ??= defaults.ModelListEndpoint;
+        settings.HotkeyTranslate ??= defaults.HotkeyTranslate;
+        settings.HotkeyRecall ??= defaults.HotkeyRecall;
+        settings.SpeechEnglishVoice ??= defaults.SpeechEnglishVoice;
+        settings.SpeechChineseVoice ??= defaults.SpeechChineseVoice;
+        settings.ThemeId ??= defaults.ThemeId;
         return settings;
     }
 

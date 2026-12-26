@@ -52,7 +52,7 @@ LexiPop 是一款 Windows 划词翻译工具。它常驻系统托盘：选中文
 
 翻译、抓取模型或连接测试失败时，界面只显示状态码或概括性原因，不展示模型服务返回的原始错误正文。若需要排查具体服务端错误，请在提供方控制台查看请求记录；不要直接公开包含 API Key 的原始请求或响应。
 
-设置也保存在 `%LOCALAPPDATA%\LexiPop`。设置页保存的 API Key 会写入本机的 `settings.json`；如果不希望把 Key 写入该文件，可使用 `LEXIPOP_API_KEY` 环境变量，它的优先级高于设置文件。退出程序请使用托盘菜单中的「退出」。
+设置也保存在 `%LOCALAPPDATA%\LexiPop`。设置页保存的 API Key 会写入本机的 `settings.json`；如果不希望把 Key 写入该文件，可使用 `LEXIPOP_API_KEY` 环境变量，它的优先级高于设置文件。若设置文件中的字符串字段为 `null`，程序会对该字段使用默认值，保留其他有效设置。退出程序请使用托盘菜单中的「退出」。
 
 「开机自启」使用当前用户的 Windows `Run` 注册表项。若移动或替换了 `LexiPop.exe`，请从新位置启动程序并在设置页点击「保存」；已勾选自启动时也会更新为当前运行文件的路径。
 
@@ -71,6 +71,8 @@ pwsh.exe -NoProfile -File ./build.ps1
 修改缓存读写后，可从仓库根目录运行隔离检查：`dotnet.exe run --project ./tests/LexiPop.CacheTests/LexiPop.CacheTests.csproj -c Release`。测试使用仓库内已忽略的 `.tmp` 子目录，不读取实际用户缓存。
 
 修改全局快捷键解析后，可运行隔离检查：`dotnet.exe run --project ./tests/LexiPop.HotkeyTests/LexiPop.HotkeyTests.csproj -c Release`。它覆盖默认组合键和错误输入，不注册系统热键。
+
+修改设置读取或旧字段迁移后，可运行隔离检查：`dotnet.exe run --project ./tests/LexiPop.SettingsTests/LexiPop.SettingsTests.csproj -c Release`。测试使用内存中的虚构 JSON，不读取用户设置或 API Key。
 
 修改本地词库查找后，可运行隔离检查：`dotnet.exe run --project ./tests/LexiPop.DictionaryTests/LexiPop.DictionaryTests.csproj -c Release`。测试会在仓库内已忽略的 `.tmp` 目录生成小型虚构词库，不读取用户的 `dict.bin`。
 
