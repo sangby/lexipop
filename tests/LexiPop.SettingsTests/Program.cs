@@ -47,6 +47,22 @@ Require(migrated.ApiKey == "fictional-key" &&
         migrated.ThemeId == defaults.ThemeId,
     "兼容旧设置时未保留迁移结果或默认主题");
 
+var malformedLegacy = AppSettings.ParseJson("""
+    {
+      "DeepSeekApiKey": 42,
+      "DeepSeekModel": { "id": "invalid" },
+      "DeepSeekEndpoint": ["invalid"],
+      "HotkeyTranslate": "Ctrl+Shift+T",
+      "EnableTranslation": false
+    }
+    """);
+Require(malformedLegacy.ApiKey == defaults.ApiKey &&
+        malformedLegacy.Model == defaults.Model &&
+        malformedLegacy.Endpoint == defaults.Endpoint &&
+        malformedLegacy.HotkeyTranslate == "Ctrl+Shift+T" &&
+        !malformedLegacy.EnableTranslation,
+    "错误类型的旧字段导致有效设置丢失");
+
 Console.WriteLine("设置空值恢复与旧字段迁移检查通过。");
 
 static void Require(bool condition, string message)

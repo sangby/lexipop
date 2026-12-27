@@ -70,13 +70,16 @@ public sealed class AppSettings
         using var document = JsonDocument.Parse(json);
         var root = document.RootElement;
         if (!root.TryGetProperty(nameof(ApiKey), out _) &&
-            root.TryGetProperty("DeepSeekApiKey", out var key))
+            root.TryGetProperty("DeepSeekApiKey", out var key) &&
+            key.ValueKind == JsonValueKind.String)
             settings.ApiKey = key.GetString() ?? string.Empty;
         if (!root.TryGetProperty(nameof(Model), out _) &&
-            root.TryGetProperty("DeepSeekModel", out var model))
+            root.TryGetProperty("DeepSeekModel", out var model) &&
+            model.ValueKind == JsonValueKind.String)
             settings.Model = model.GetString() ?? settings.Model;
         if (!root.TryGetProperty(nameof(Endpoint), out _) &&
-            root.TryGetProperty("DeepSeekEndpoint", out var endpoint))
+            root.TryGetProperty("DeepSeekEndpoint", out var endpoint) &&
+            endpoint.ValueKind == JsonValueKind.String)
             settings.Endpoint = endpoint.GetString() ?? settings.Endpoint;
         if (!root.TryGetProperty(nameof(ShowSelectionButton), out _) &&
             root.TryGetProperty("EnableSelectionPopup", out var oldPopup) &&
