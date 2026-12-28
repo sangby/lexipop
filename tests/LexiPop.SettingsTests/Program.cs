@@ -63,7 +63,46 @@ Require(malformedLegacy.ApiKey == defaults.ApiKey &&
         !malformedLegacy.EnableTranslation,
     "错误类型的旧字段导致有效设置丢失");
 
-Console.WriteLine("设置空值恢复与旧字段迁移检查通过。");
+var directory = Path.Combine(Directory.GetCurrentDirectory(), ".tmp",
+    "LexiPop-SettingsTests-" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(directory);
+try
+{
+    var path = Path.Combine(directory, "settings.json");
+    var temporaryPath = path + ".tmp";
+    var toSave = new AppSettings { ApiKey = "fictional-key", Model = "first-model" };
+
+    Require(AppSettings.TrySaveToPath(toSave, path) && File.Exists(path),
+        "首次保存未生成设置文件");
+    var original = File.ReadAllText(path);
+    Require(!File.Exists(temporaryPath), "首次保存后遗留临时文件");
+
+    // 临时路径不可写时，旧文件必须仍然完整。
+    Directory.CreateDirectory(temporaryPath);
+    toSave.Model = "second-model";
+    Require(!AppSettings.TrySaveToPath(toSave, path), "临时路径不可写时错误地报告保存成功");
+    Require(File.ReadAllText(path) == original, "写入失败后旧设置被覆盖");
+    Directory.Delete(temporaryPath);
+
+    // 临时文件已写入但目标无法替换时，不能留下包含设置内容的临时副本。
+    var blockedPath = Path.Combine(directory, "blocked-settings.json");
+    Directory.CreateDirectory(blockedPath);
+    Require(!AppSettings.TrySaveToPath(toSave, blockedPath), "目标不可替换时错误地报告保存成功");
+    Require(!File.Exists(blockedPath + ".tmp"), "替换失败后遗留设置临时文件");
+    Directory.Delete(blockedPath);
+
+    Require(AppSettings.TrySaveToPath(toSave, path), "恢复写入后无法替换旧设置");
+    var persisted = AppSettings.ParseJson(File.ReadAllText(path));
+    Require(persisted.Model == "second-model" && persisted.ApiKey == "fictional-key",
+        "替换后的设置内容不正确");
+    Require(!File.Exists(temporaryPath), "替换旧设置后遗留临时文件");
+}
+finally
+{
+    Directory.Delete(directory, recursive: true);
+}
+
+Console.WriteLine("设置读取、迁移与原子保存检查通过。");
 
 static void Require(bool condition, string message)
 {

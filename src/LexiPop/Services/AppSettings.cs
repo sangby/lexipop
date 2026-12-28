@@ -101,19 +101,39 @@ public sealed class AppSettings
         return settings;
     }
 
-    public static bool TrySave(AppSettings settings)
+    public static bool TrySave(AppSettings settings) => TrySaveToPath(settings, FilePath);
+
+    /// <summary>允许隔离路径验证设置保存，不接触用户配置。</summary>
+    internal static bool TrySaveToPath(AppSettings settings, string path)
     {
+        string? temporaryPath = null;
         try
         {
-            Directory.CreateDirectory(DataDirectory);
+            path = Path.GetFullPath(path);
+            temporaryPath = path + ".tmp";
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             File.WriteAllText(
-                FilePath,
+                temporaryPath,
                 JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true }));
+            if (File.Exists(path)) File.Replace(temporaryPath, path, null);
+            else File.Move(temporaryPath, path);
             return true;
         }
         catch
         {
             return false;
+        }
+        finally
+        {
+            try
+            {
+                if (temporaryPath is not null && File.Exists(temporaryPath))
+                    File.Delete(temporaryPath);
+            }
+            catch
+            {
+                // 清理失败不影响已有设置；下次保存会覆盖同一路径的临时文件。
+            }
         }
     }
 
