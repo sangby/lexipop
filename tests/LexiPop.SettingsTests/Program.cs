@@ -77,6 +77,13 @@ try
     var original = File.ReadAllText(path);
     Require(!File.Exists(temporaryPath), "首次保存后遗留临时文件");
 
+    // 模拟上次进程在写入中终止；启动清理不能改动已经提交的设置。
+    File.WriteAllText(temporaryPath, "fictional-interrupted-key");
+    AppSettings.CleanupStaleTemporaryFileAtPath(path);
+    Require(!File.Exists(temporaryPath), "启动时没有清理遗留设置临时文件");
+    Require(File.ReadAllText(path) == original, "清理遗留临时文件时修改了正式设置");
+    AppSettings.CleanupStaleTemporaryFileAtPath(path);
+
     // 临时路径不可写时，旧文件必须仍然完整。
     Directory.CreateDirectory(temporaryPath);
     toSave.Model = "second-model";

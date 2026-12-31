@@ -103,6 +103,22 @@ public sealed class AppSettings
 
     public static bool TrySave(AppSettings settings) => TrySaveToPath(settings, FilePath);
 
+    /// <summary>仅在取得单实例锁后的启动阶段清理上次中断留下的设置副本。</summary>
+    public static void CleanupStaleTemporaryFile() => CleanupStaleTemporaryFileAtPath(FilePath);
+
+    internal static void CleanupStaleTemporaryFileAtPath(string path)
+    {
+        try
+        {
+            var temporaryPath = Path.GetFullPath(path) + ".tmp";
+            if (File.Exists(temporaryPath)) File.Delete(temporaryPath);
+        }
+        catch
+        {
+            // 临时文件不可删除时仍使用已提交的设置，避免影响启动。
+        }
+    }
+
     /// <summary>允许隔离路径验证设置保存，不接触用户配置。</summary>
     internal static bool TrySaveToPath(AppSettings settings, string path)
     {

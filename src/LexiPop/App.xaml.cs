@@ -97,6 +97,7 @@ public partial class App : Application
 
         try
         {
+            AppSettings.CleanupStaleTemporaryFile();
             _messageWindow = new MessageWindow();
             Log("message window created");
 
