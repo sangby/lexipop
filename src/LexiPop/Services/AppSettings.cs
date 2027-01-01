@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace LexiPop.Services;
 
@@ -9,6 +10,11 @@ namespace LexiPop.Services;
 /// </summary>
 public sealed class AppSettings
 {
+    private static readonly JsonSerializerOptions ReadOptions = new()
+    {
+        Converters = { new LenientStringConverter() }
+    };
+
     public string ProviderId { get; set; } = "deepseek";
     public string ApiKey { get; set; } = string.Empty;
     public string Model { get; set; } = "deepseek-flash";
@@ -64,7 +70,7 @@ public sealed class AppSettings
 
     internal static AppSettings ParseJson(string json)
     {
-        var settings = JsonSerializer.Deserialize<AppSettings>(json) ?? new AppSettings();
+        var settings = JsonSerializer.Deserialize<AppSettings>(json, ReadOptions) ?? new AppSettings();
 
         // 从旧版 DeepSeek 专用字段迁移；保存后只写入通用字段。
         using var document = JsonDocument.Parse(json);
@@ -164,5 +170,21 @@ public sealed class AppSettings
         if (ProviderId == "deepseek" && !string.IsNullOrWhiteSpace(fromEnvironment))
             return fromEnvironment.Trim();
         return ApiKey.Trim();
+    }
+
+    private sealed class LenientStringConverter : JsonConverter<string>
+    {
+        public override bool HandleNull => true;
+
+        public override string? Read(ref Utf8JsonReader reader, Type typeToConvert,
+            JsonSerializerOptions options)
+        {
+            if (reader.TokenType == JsonTokenType.String) return reader.GetString();
+            reader.Skip();
+            return null;
+        }
+
+        public override void Write(Utf8JsonWriter writer, string value,
+            JsonSerializerOptions options) => writer.WriteStringValue(value);
     }
 }

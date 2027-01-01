@@ -63,6 +63,26 @@ Require(malformedLegacy.ApiKey == defaults.ApiKey &&
         !malformedLegacy.EnableTranslation,
     "错误类型的旧字段导致有效设置丢失");
 
+var malformedCurrentStrings = AppSettings.ParseJson("""
+    {
+      "ProviderId": 42,
+      "ApiKey": { "unexpected": "value" },
+      "Model": ["invalid"],
+      "ThemeId": false,
+      "HotkeyRecall": "Ctrl+Shift+R",
+      "ShowSelectionButton": false,
+      "SpeechRate": 3
+    }
+    """);
+Require(malformedCurrentStrings.ProviderId == defaults.ProviderId &&
+        malformedCurrentStrings.ApiKey == defaults.ApiKey &&
+        malformedCurrentStrings.Model == defaults.Model &&
+        malformedCurrentStrings.ThemeId == defaults.ThemeId &&
+        malformedCurrentStrings.HotkeyRecall == "Ctrl+Shift+R" &&
+        !malformedCurrentStrings.ShowSelectionButton &&
+        malformedCurrentStrings.SpeechRate == 3,
+    "错误类型的当前字符串字段导致其他有效设置丢失");
+
 var directory = Path.Combine(Directory.GetCurrentDirectory(), ".tmp",
     "LexiPop-SettingsTests-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(directory);
@@ -109,7 +129,7 @@ finally
     Directory.Delete(directory, recursive: true);
 }
 
-Console.WriteLine("设置读取、迁移与原子保存检查通过。");
+Console.WriteLine("设置读取容错、迁移与保存检查通过。");
 
 static void Require(bool condition, string message)
 {
